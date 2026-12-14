@@ -201,7 +201,9 @@ int main () {
                     
                 //Options Menu
                 case 6:
-                    
+
+                    OptionsMenu();
+
                 break;
                     
                 //Credits
@@ -228,6 +230,122 @@ int main () {
   
 };
 
+// Full width only in NTSC (PAL window has not been measured)
+void drawWidthOption(int color){
+
+    if(!settings->PALNTSC){
+        updateLine(settings, mainFont, lineTextBox[1], "Width: Game 320", settings->lineXOffset, setLineYPos(0), color);
+    }
+    else{
+        updateLine(settings, mainFont, lineTextBox[1], settings->fullWidth ? "Width: Full 351" : "Width: Game 320", settings->lineXOffset, setLineYPos(0), color);
+    }
+
+};
+
+void drawOptionHelp(int item){
+
+    if(item == 1){
+        updateLine(settings, mainFont, lineTextBox[3], "Game: what games use", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[4], settings->PALNTSC ? "Full: all Jaguar outputs" : "Full: NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+    else{
+        updateLine(settings, mainFont, lineTextBox[3], " ", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[4], " ", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+
+};
+
+void OptionsMenu(){
+
+    int done = 0;
+    int lastMenuLine = 2; //1 - width, 2 - back
+    settings->menuState = 1;
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+
+    settings->lineXOffset = 64;
+    settings->lineYOffset = 88 + settings->PALOffset;
+
+    resetAllLines();
+
+    drawWidthOption(RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Back to Main Menu", settings->lineXOffset, setLineYPos(2), WHITE);
+
+    drawOptionHelp(settings->menuState);
+
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+
+    show_display_layer(settings->d, 2);
+
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 5;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+            else{
+                settings->menuState = 1;
+            }
+
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            drawOptionHelp(settings->menuState);
+        }
+
+        if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+            else{
+                settings->menuState = lastMenuLine;
+            }
+
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            drawOptionHelp(settings->menuState);
+        }
+
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 1){
+            settings->controllerLock = 1;
+            if(settings->PALNTSC){
+                settings->fullWidth = !settings->fullWidth;
+                drawWidthOption(RED);
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0 && settings->menuState == lastMenuLine){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+    }
+
+};
+
 void loadMainMenuLines(){
     
     hide_display_layer(settings->d, 2);
@@ -243,7 +361,7 @@ void loadMainMenuLines(){
     updateLine(settings, mainFont, lineTextBox[4], "Hardware Tools", settings->lineXOffset, setLineYPos(3), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[5], "Help", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[6], "(X)Options", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[7], "Credits", settings->lineXOffset, setLineYPos(8), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);

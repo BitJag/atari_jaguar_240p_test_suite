@@ -38,6 +38,8 @@ void AudioTestsMenu();
 
 void HardwareMenu();
 
+void OptionsMenu();
+
 void drawCredits();
 
 //audio assets

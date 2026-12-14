@@ -1214,40 +1214,67 @@ void DrawOverscan(){
     int edgeSelection = 1; //1-top, 2-bottom, 3-left, 4-right 
     int edgeSelectionOld = edgeSelection;
     int vertResolution = (settings->PALNTSC ? 240 : 288);
+    // NTSC window (scope measured): columns -19 to 331, rows 0 to 235.
+    // Rows 236-239 are never output to video.
     
+    // Game width measures from the 320 picture, full width from the window edges.
+    
+    // PAL: not measured, game width only.
+    int fullWidth    = (settings->PALNTSC && settings->fullWidth);
+    int winLeft      = (fullWidth ? -19 : 0);            // first column measured
+    int winRight     = (fullWidth ? 331 : 319);          // last column measured
+    int visibleLines = (settings->PALNTSC ? 236 : 288);  // rows output
+    // Valid blitter width; the window crops the excess.
+    int bufWidth     = (fullWidth ? 384 : 320);
+    // Game width margin masks (NTSC margins are 19 and 12 pixels)
+    screen *maskScreen = NULL;
+    sprite *maskSprite[2] = {NULL, NULL};
+
     settings->fadeToColor = 0x0000;
-    
+
     for(i = 0; i != 2; i++){
         overscanScreen[i] = new_screen();
-        alloc_simple_screen(DEPTH8, 320, vertResolution, overscanScreen[i]);
+        alloc_simple_screen(DEPTH8, bufWidth, vertResolution, overscanScreen[i]);
     }
-    
-    overscanSprite[0] = sprite_of_screen(0, 0, overscanScreen[0]);
+
+    overscanSprite[0] = sprite_of_screen(winLeft, 0, overscanScreen[0]);
     attach_sprite_to_display_at_layer(overscanSprite[0], settings->d, 11);
-    
+
     for(i = 1; i != 5; i++){
         overscanSprite[i] = sprite_of_screen(0, 0, overscanScreen[1]);
         attach_sprite_to_display_at_layer(overscanSprite[i], settings->d, 12);
     }
-    
+
+    // Bands start outside their edge
     overscanSprite[1]->y = -vertResolution;
-    overscanSprite[2]->y = vertResolution;
-    overscanSprite[3]->x = -320;
-    overscanSprite[4]->x = 320;
-    
+    overscanSprite[2]->y = visibleLines;
+    overscanSprite[3]->x = winLeft - bufWidth;
+    overscanSprite[4]->x = winRight + 1;
+
     int overscanOffset[5] = {0,0,0,0,0};
-    
-    overscanOffset[1] = overscanSprite[1]->y + vertResolution;
-    overscanOffset[2] = overscanSprite[2]->y - vertResolution;
-    overscanOffset[3] = overscanSprite[3]->x + 320;
-    overscanOffset[4] = overscanSprite[4]->x - 320;
-    
+
 //     TOMREGS->clut1[5] = (15<<11)|(15<<6)|(31);
     phrase *dataPtr1 = (phrase*)overscanScreen[0]->data;
     phrase *dataPtr2 = (phrase*)overscanScreen[1]->data;
-    for(i = 0; i < (40*vertResolution); i++){
+    for(i = 0; i < ((bufWidth/8)*vertResolution); i++){
         *dataPtr1++ = 0x0505050505050505;
         *dataPtr2++ = 0x0101010101010101;
+    }
+
+    // In game width: we use black masks over the margins
+    if(!fullWidth){
+        maskScreen = new_screen();
+        alloc_simple_screen(DEPTH8, 32, vertResolution, maskScreen);
+        phrase *maskPtr = (phrase*)maskScreen->data;
+        for(i = 0; i < ((32/8)*vertResolution); i++){
+            *maskPtr++ = 0x0000000000000000;
+        }
+        maskSprite[0] = sprite_of_screen(-32, 0, maskScreen);
+        maskSprite[1] = sprite_of_screen(320, 0, maskScreen);
+        for(i = 0; i != 2; i++){
+            maskSprite[i]->trans = 0;   // index 0 is transparent by default
+            attach_sprite_to_display_at_layer(maskSprite[i], settings->d, 13);
+        }
     }
     
     //text
@@ -1309,15 +1336,15 @@ void DrawOverscan(){
             }
             //bottom
             if(edgeSelection == 2 || edgeSelection == 0){
-                overscanSprite[2]->y = vertResolution + overscanOffset[2];
+                overscanSprite[2]->y = visibleLines + overscanOffset[2];
             }
             //left
             if(edgeSelection == 3 || edgeSelection == 0){
-                overscanSprite[3]->x = -320 + overscanOffset[3];
+                overscanSprite[3]->x = winLeft - bufWidth + overscanOffset[3];
             }
             //right
             if(edgeSelection == 4 || edgeSelection == 0){
-                overscanSprite[4]->x = 320 + overscanOffset[4];
+                overscanSprite[4]->x = winRight + 1 + overscanOffset[4];
             }
             
             //redraw text
@@ -1448,7 +1475,17 @@ void DrawOverscan(){
         free(overscanScreen[i]->data);
         free(overscanScreen[i]);
     }
-    
+
+    if(maskScreen != NULL){
+        for(i = 0; i != 2; i++){
+            maskSprite[i]->invisible = 1;
+            detach_sprite_from_display(maskSprite[i]);
+            free(maskSprite[i]);
+        }
+        free(maskScreen->data);
+        free(maskScreen);
+    }
+
 };
 
 void DrawConvergence(){

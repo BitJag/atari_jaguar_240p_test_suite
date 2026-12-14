@@ -58,7 +58,8 @@ typedef struct {
     display *d;
     int PALNTSC;
     int PALOffset;
-    
+    int fullWidth;
+
     joypad_state *j_state;
     long joy1;
     int controllerDelayCounter;

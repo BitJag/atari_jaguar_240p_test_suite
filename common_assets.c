@@ -9,7 +9,8 @@ globalSettings *initGlobalSettings(){
     s->d = NULL;
     s->PALNTSC = (JERRYREGS->joy2 & 0x10)>>4; //PAL/NTSC check - PAL = 0, NTSC = 1
     s->PALOffset = (s->PALNTSC ? 0 : 24);
-    
+    s->fullWidth = 0;
+
     
     s->j_state = malloc(sizeof(joypad_state));
     s->joy1 = 0;
