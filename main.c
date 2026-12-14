@@ -270,7 +270,7 @@ void OptionsMenu(){
     resetAllLines();
 
     drawWidthOption(RED);
-    updateLine(settings, mainFont, lineTextBox[2], "Back to Main Menu", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[2], "Back", settings->lineXOffset, setLineYPos(2), WHITE);
 
     drawOptionHelp(settings->menuState);
 
@@ -343,6 +343,22 @@ void OptionsMenu(){
             done = 1;
         }
     }
+
+};
+
+// Opens Options from a submenu and comes back to it, with Options selected.
+void openOptionsFrom(void (*reloadLines)(void)){
+
+    int returnTo = settings->menuState;
+
+    hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+    OptionsMenu();
+    reloadLines();
+
+    settings->menuState = returnTo;
+    settings->menuStateOld = returnTo;
+    updateLine(settings, mainFont, lineTextBox[1], '\0', 999999, 999999, WHITE);
+    updateLine(settings, mainFont, lineTextBox[returnTo], '\0', 999999, 999999, RED);
 
 };
 
@@ -579,12 +595,8 @@ void testPatternMenu(){
     
 };
 
-void VideoTestsMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 13; //counting from zero
-    settings->menuState = 1;
-    
+void loadVideoMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
     
@@ -605,12 +617,22 @@ void VideoTestsMenu(){
     updateLine(settings, mainFont, lineTextBox[10], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(9), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[11], "Help", settings->lineXOffset, setLineYPos(11), WHITE);
-    updateLine(settings, mainFont, lineTextBox[12], "(x)Options", settings->lineXOffset, setLineYPos(12), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Options", settings->lineXOffset, setLineYPos(12), WHITE);
     updateLine(settings, mainFont, lineTextBox[13], "Back to Main Menu", settings->lineXOffset, setLineYPos(13), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
+
+};
+
+void VideoTestsMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 13; //counting from zero
+    settings->menuState = 1;
+    
+    loadVideoMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
@@ -753,6 +775,8 @@ void VideoTestsMenu(){
                 //OptionsMenu
                 case 12:
                     
+                    openOptionsFrom(loadVideoMenuLines);
+                    
                 break;
                     
                 //return to main menu
@@ -775,12 +799,8 @@ void VideoTestsMenu(){
     
 };
 
-void AudioTestsMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 6; //counting from zero
-    settings->menuState = 1;
-    
+void loadAudioMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
     
@@ -794,12 +814,22 @@ void AudioTestsMenu(){
     updateLine(settings, mainFont, lineTextBox[3], "(x)MDFourier", settings->lineXOffset, setLineYPos(2), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[4], "Help", settings->lineXOffset, setLineYPos(4), WHITE);
-    updateLine(settings, mainFont, lineTextBox[5], "(x)Options", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
+
+};
+
+void AudioTestsMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 6; //counting from zero
+    settings->menuState = 1;
+    
+    loadAudioMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
@@ -893,6 +923,8 @@ void AudioTestsMenu(){
                 //OptionsMenu
                 case 5:
                     
+                    openOptionsFrom(loadAudioMenuLines);
+                    
                 break;
                     
                 case 6:
@@ -914,12 +946,8 @@ void AudioTestsMenu(){
     
 };
 
-void HardwareMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 8; //counting from zero
-    settings->menuState = 1;
-    
+void loadHardwareMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
     
@@ -935,12 +963,22 @@ void HardwareMenu(){
     updateLine(settings, mainFont, lineTextBox[5], "(x)Jaguar CD Tests", settings->lineXOffset, setLineYPos(4), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[6], "(x)Help", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "(x)Options", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[8], "Back to Main Menu", settings->lineXOffset, setLineYPos(8), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
+
+};
+
+void HardwareMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 8; //counting from zero
+    settings->menuState = 1;
+    
+    loadHardwareMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
@@ -1036,6 +1074,8 @@ void HardwareMenu(){
                 break;
                     
                 case 7:
+                    
+                    openOptionsFrom(loadHardwareMenuLines);
                     
                 break;
                     
