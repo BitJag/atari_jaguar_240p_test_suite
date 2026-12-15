@@ -48,6 +48,7 @@ void DrawHelp(int option){
         case HELP_CONVERGENCE:
         case HELP_STRIPED:
         case HELP_SOUND:
+        case HELP_MDFOURIER:
             totalPages = 1;
         break;
 
@@ -463,6 +464,20 @@ void DrawHelp(int option){
                         break;
                     }
                     
+                break;
+
+                case HELP_MDFOURIER:
+
+                    switch(page){
+
+                        case 0:
+                            updateLine(settings, mainFont, helpLineTextBox[0], "MDFOURIER", 999999, 999999, GREEN);
+
+                            updateLine(settings, mainFont, helpTextBox, "Press A to play the test tones, any button stops them. The sequence lasts about 34 seconds.^^Record it with your audio card and use the software at:^  https://junkerhq.net/MDFourier^^It generates plots with the audio signature of this system, that can be compared to others.", 999999, 999999, WHITE);
+                            textRangeColorChange(helpTextBox, 151, 30, WHITE, GREEN);
+                        break;
+                    }
+
                 break;
 
                 case HELP_SOUND:

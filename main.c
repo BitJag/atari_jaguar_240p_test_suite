@@ -830,7 +830,7 @@ void loadAudioMenuLines(){
         
     updateLine(settings, mainFont, lineTextBox[1], "Sound Test", settings->lineXOffset, setLineYPos(0), RED);
     updateLine(settings, mainFont, lineTextBox[2], "Audio Sync Test", settings->lineXOffset, setLineYPos(1), WHITE);
-    updateLine(settings, mainFont, lineTextBox[3], "(x)MDFourier", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "MDFourier", settings->lineXOffset, setLineYPos(2), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[4], "Help", settings->lineXOffset, setLineYPos(4), WHITE);
     updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);

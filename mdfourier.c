@@ -1,4 +1,5 @@
 #include "mdfourier.h"
+#include "help.h"
 
 // MDFourier
 // The playback rate is the system clock / (64 * (SCLK + 1)), SCLK 8.
@@ -198,7 +199,7 @@ void ExecuteRate(int sclk, const unsigned int *tone, int count){
 
 };
 
-// Matches mdfblocksJAG.mfn
+// Matches mdfblocksJaguar.mfn
 void MDFSequence(){
 
     WaitVSyncMDF();
@@ -289,6 +290,11 @@ void MDFourier(){
             }
 
             DrawMDFourier();
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MDFOURIER);
         }
 
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
