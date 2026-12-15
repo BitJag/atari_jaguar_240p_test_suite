@@ -1210,6 +1210,110 @@ void DrawCheckBoard(){
     
 };
 
+void DrawPhaseCheck(){
+
+    int i = 0;
+    int exit = 0;
+    int check = 0;
+    int align = -3;                 // Genesis default, range -24 to 18
+    int top = settings->PALOffset;
+
+    // Phase colors
+    TOMREGS->clut1[16] = 0x03C0;
+    TOMREGS->clut1[17] = 0x0ED2;
+    TOMREGS->clut1[18] = 0x2FDA;
+    TOMREGS->clut1[19] = 0x47E5;
+    TOMREGS->clut1[20] = 0x6B5A;
+
+    phaseData = malloc(sizeof(uint8_t) * (320 * 236));
+    lz77_unpack(gpu_addr, &phase, (uint8_t*)phaseData);
+    phaseSprite = new_sprite(320, 236, 0, top, DEPTH8, phaseData);
+    phaseSprite->trans = 0;
+    attach_sprite_to_display_at_layer(phaseSprite, settings->d, 12);
+
+    phaseCheckScreen = new_screen();
+    alloc_simple_screen(DEPTH8, 320, 240, phaseCheckScreen);
+    drawCheckerboard(phaseCheckScreen, 0);
+    phaseCheckSprite = sprite_of_screen(0, top, phaseCheckScreen);
+    phaseCheckSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(phaseCheckSprite, settings->d, 12);
+
+    // Gillian
+    for(i = 0; i < 5; i++){
+        phaseSDSprite[i] = new_sprite(56, 101, 24 + 56 * i + align, 68 + top, DEPTH16, SDData);
+        attach_sprite_to_display_at_layer(phaseSDSprite[i], settings->d, 13);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_PHASE);
+        }
+
+        if((settings->joy1 & JOYPAD_LEFT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(align > -24)
+                align--;
+        }
+
+        if((settings->joy1 & JOYPAD_RIGHT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(align < 18)
+                align++;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            align = -3;
+        }
+
+        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            check = !check;
+            phaseSprite->invisible = check;
+            phaseCheckSprite->invisible = !check;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        for(i = 0; i < 5; i++)
+            phaseSDSprite[i]->x = 24 + 56 * i + align;
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    for(i = 0; i < 5; i++){
+        phaseSDSprite[i]->invisible = 1;
+        detach_sprite_from_display(phaseSDSprite[i]);
+        free(phaseSDSprite[i]);
+    }
+
+    phaseCheckSprite->invisible = 1;
+    detach_sprite_from_display(phaseCheckSprite);
+    free(phaseCheckSprite);
+    free(phaseCheckScreen->data);
+    free(phaseCheckScreen);
+
+    phaseSprite->invisible = 1;
+    detach_sprite_from_display(phaseSprite);
+    free(phaseSprite);
+    free(phaseData);
+
+};
+
 void LEDZoneTest(){
     
     int i = 0;

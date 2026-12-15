@@ -30,6 +30,9 @@ gfx_data_packed  _convergColors,"./gfx/gfx_8bit/convergcolors.lz77"
 gfx_data_packed  _convergCross,"./gfx/gfx_8bit/convergcross.lz77"
 gfx_data_packed  _convergDots,"./gfx/gfx_8bit/convergdots.lz77"
 
+;phase check
+gfx_data_packed  _phase,"./gfx/gfx_8bit/phase.lz77"
+
 ;dropshadow test
 gfx_data_packed  _donna,"./gfx/gfx_16bit/donna.lz77"
 gfx_data_packed  _buzzbomber,"./gfx/gfx_16bit/buzzbomber.lz77"

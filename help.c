@@ -50,6 +50,7 @@ void DrawHelp(int option){
         case HELP_STRIPED:
         case HELP_SOUND:
         case HELP_MDFOURIER:
+        case HELP_PHASE:
             totalPages = 1;
         break;
 
@@ -465,6 +466,20 @@ void DrawHelp(int option){
                         break;
                     }
                     
+                break;
+
+                case HELP_PHASE:
+
+                    switch(page){
+
+                        case 0:
+                            updateLine(settings, mainFont, helpLineTextBox[0], "PHASE CHECK", 999999, 999999, GREEN);
+
+                            updateLine(settings, mainFont, helpTextBox, "This test allows you to check phase alignment in upscalers.^^Press left or right to move, A to reset and B for a checkerboard background.^^Designed by FirebrandX.", 999999, 999999, WHITE);
+                            textRangeColorChange(helpTextBox, 151, 10, WHITE, GREEN);
+                        break;
+                    }
+
                 break;
 
                 case HELP_MDFOURIER:

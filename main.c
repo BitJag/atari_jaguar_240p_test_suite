@@ -867,7 +867,7 @@ void loadVideoMenuLines(){
     vsync();
     
     settings->lineXOffset = 38;
-    settings->lineYOffset = 60 + settings->PALOffset;
+    settings->lineYOffset = 57 + settings->PALOffset;
     
     resetAllLines();
         
@@ -879,12 +879,13 @@ void loadVideoMenuLines(){
     updateLine(settings, mainFont, lineTextBox[6], "Grid Scroll Test", settings->lineXOffset, setLineYPos(5), WHITE);
     updateLine(settings, mainFont, lineTextBox[7], "Horiz/Vert Stripes", settings->lineXOffset, setLineYPos(6), WHITE);
     updateLine(settings, mainFont, lineTextBox[8], "Checkerboard", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[9], "Backlit Zone Test", settings->lineXOffset, setLineYPos(8), WHITE);
-    updateLine(settings, mainFont, lineTextBox[10], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(9), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "Phase Check", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[10], "Backlit Zone Test", settings->lineXOffset, setLineYPos(9), WHITE);	
+    updateLine(settings, mainFont, lineTextBox[11], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(10), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[11], "Help", settings->lineXOffset, setLineYPos(11), WHITE);
-    updateLine(settings, mainFont, lineTextBox[12], "Options", settings->lineXOffset, setLineYPos(12), WHITE);
-    updateLine(settings, mainFont, lineTextBox[13], "Back to Main Menu", settings->lineXOffset, setLineYPos(13), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Help", settings->lineXOffset, setLineYPos(12), WHITE);
+    updateLine(settings, mainFont, lineTextBox[13], "Options", settings->lineXOffset, setLineYPos(13), WHITE);
+    updateLine(settings, mainFont, lineTextBox[14], "Back to Main Menu", settings->lineXOffset, setLineYPos(14), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
@@ -895,7 +896,7 @@ void loadVideoMenuLines(){
 void VideoTestsMenu(){
     
     int done = 0;
-    int lastMenuLine = 13; //counting from zero
+    int lastMenuLine = 14; //counting from zero
     settings->menuState = 1;
     
     loadVideoMenuLines();
@@ -1020,20 +1021,27 @@ void VideoTestsMenu(){
                     
                 break;
                     
-                //LEDZoneTest
+                //DrawPhaseCheck
                 case 9:
+                    
+                    DrawPhaseCheck();
+                    
+                break;
+                    
+                //LEDZoneTest
+                case 10:
                     
                     LEDZoneTest();
                     
                 break;
                     
                 //Alternate240p480i
-                case 10:
+                case 11:
                     
                 break;
                     
                 //DrawHelp
-                case 11:
+                case 12:
 
                     hide_or_show_display_layer_range(settings->d, 0, 0, 15);
                     hide_or_show_display_layer_range(settings->d, 1, 14, 14);
@@ -1045,14 +1053,14 @@ void VideoTestsMenu(){
                 break;
                     
                 //OptionsMenu
-                case 12:
+                case 13:
                     
                     openScreenFrom(OptionsMenu, loadVideoMenuLines);
                     
                 break;
                     
                 //return to main menu
-                case 13:
+                case 14:
                     
                     done = 1;
                     

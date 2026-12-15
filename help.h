@@ -45,6 +45,7 @@
 #define HELP_LAG 24
 #define HELP_MDFOURIER 29
 #define HELP_CONVERGENCE 32
+#define HELP_PHASE 34
 
 extern uint8_t help;
 phrase *helpData;
