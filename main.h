@@ -36,6 +36,12 @@ void selectMenuLine(int item);
 
 void testPatternMenu();
 
+void loadPatternMenuLines();
+
+void ColorPatternMenu();
+
+void GeometryPatternMenu();
+
 void VideoTestsMenu();
 
 void AudioTestsMenu();

@@ -393,40 +393,42 @@ void loadMainMenuLines(){
     
 };
 
-void testPatternMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 15; //counting from zero
-    settings->menuState = 1;
-    
+void loadColorMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
-    
+
     settings->lineXOffset = 38;
-    settings->lineYOffset = 52 + settings->PALOffset;
-    
+    settings->lineYOffset = 70 + settings->PALOffset;
+
     resetAllLines();
-        
+
     updateLine(settings, mainFont, lineTextBox[1], "Pluge", settings->lineXOffset, setLineYPos(0), RED);
     updateLine(settings, mainFont, lineTextBox[2], "Color Bars", settings->lineXOffset, setLineYPos(1), WHITE);
     updateLine(settings, mainFont, lineTextBox[3], "EBU Color Bars", settings->lineXOffset, setLineYPos(2), WHITE);
     updateLine(settings, mainFont, lineTextBox[4], "SMPTE Color Bars", settings->lineXOffset, setLineYPos(3), WHITE);
     updateLine(settings, mainFont, lineTextBox[5], "Referenced Color Bars", settings->lineXOffset, setLineYPos(4), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Color Bleed Check", settings->lineXOffset, setLineYPos(5), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "Monoscope", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[8], "Grid", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[9], "Gray Ramp", settings->lineXOffset, setLineYPos(8), WHITE);
-    updateLine(settings, mainFont, lineTextBox[10], "White & RGB Screens", settings->lineXOffset, setLineYPos(9), WHITE);
-    updateLine(settings, mainFont, lineTextBox[11], "100 IRE", settings->lineXOffset, setLineYPos(10), WHITE);
-    updateLine(settings, mainFont, lineTextBox[12], "Sharpness", settings->lineXOffset, setLineYPos(11), WHITE);
-    updateLine(settings, mainFont, lineTextBox[13], "Overscan", settings->lineXOffset, setLineYPos(12), WHITE);
-    updateLine(settings, mainFont, lineTextBox[14], "Convergence", settings->lineXOffset, setLineYPos(13), WHITE);
-    
-    updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
-    
+    updateLine(settings, mainFont, lineTextBox[7], "Gray Ramp", settings->lineXOffset, setLineYPos(6), WHITE);
+    updateLine(settings, mainFont, lineTextBox[8], "White & RGB Screens", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "100 IRE", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[10], "Sharpness", settings->lineXOffset, setLineYPos(9), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[11], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(11), WHITE);
+
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
-       
+
     show_display_layer(settings->d, 2);
+
+};
+
+void ColorPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 11; //counting from zero
+    settings->menuState = 1;
+    
+    loadColorMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
@@ -477,7 +479,7 @@ void testPatternMenu(){
             
 		}
 		
-        // Option: back to the main menu
+        // Option: back to the previous menu
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             done = 1;
@@ -501,7 +503,7 @@ void testPatternMenu(){
                 
                 //DrawColorBars
                 case 2:
-                
+                    
                     DrawColorBars();
                     
                 break;
@@ -512,84 +514,335 @@ void testPatternMenu(){
                     DrawEBU();
                     
                 break;
-                    
+                
                 //DrawSMPTE
                 case 4:
                     
                     DrawSMPTE();
                     
                 break;
-                    
+                
                 //Draw601ColorBars
-                case 5:  
+                case 5:
                     
                     Draw601ColorBars();
                     
                 break;
-                    
+                
                 //DrawCoorBleed
                 case 6:
                     
                     DrawCoorBleed();
                     
                 break;
-                    
-                //DrawMonoScope
+                
                 case 7:
-                    
-                    DrawMonoScope();
-                    
-                break;
-                    
-                //DrawGrid
-                case 8:
-                    
-                    DrawGrid();
-                    
-                break;
-                    
-                //DrawGreyRamp
-                case 9:
                     
                     DrawGreyRamp();
                     
                 break;
+                
+                case 8:
                     
-                //DrawWhiteScreen
-                case 10:
                     DrawWhiteScreen();
-                break;
                     
-                //Draw100IRE
-                case 11:
+                break;
+                
+                case 9:
                     
                     Draw100IRE();
                     
                 break;
-                    
-                //DrawSharpness
-                case 12:
+                
+                case 10:
                     
                     DrawSharpness();
                     
                 break;
+                
+                case 11:
                     
+                    done = 1;
+                    
+                break;
+                
+                default:
+                    TOMREGS->bg = 0x000F;
+                
+            }
+        
+        }
+        
+        hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+        
+    }
+    
+};
+
+
+void loadGeometryMenuLines(){
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+
+    settings->lineXOffset = 38;
+    settings->lineYOffset = 98 + settings->PALOffset;
+
+    resetAllLines();
+
+    updateLine(settings, mainFont, lineTextBox[1], "Monoscope", settings->lineXOffset, setLineYPos(0), RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Grid", settings->lineXOffset, setLineYPos(1), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "Overscan", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[4], "Convergence", settings->lineXOffset, setLineYPos(3), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[5], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(5), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+
+    show_display_layer(settings->d, 2);
+
+};
+
+void GeometryPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 5; //counting from zero
+    settings->menuState = 1;
+    
+    loadGeometryMenuLines();
+        
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 2;
+            }
+        }
+        
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+			else{
+				settings->menuState = 1;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+
+		if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+			else{
+				settings->menuState = lastMenuLine;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+		
+        // Option: back to the previous menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            
+            if(settings->menuState != lastMenuLine){
+                hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+            }
+        
+            switch(settings->menuState){
+                    
+                case 1:
+                    
+                    DrawMonoScope();
+                    
+                break;
+                
+                case 2:
+                    
+                    DrawGrid();
+                    
+                break;
+                
                 //DrawOverscan
-                case 13:
+                case 3:
                     
                     DrawOverscan();
                     
                 break;
-                    
+                
                 //DrawConvergence
-                case 14:
+                case 4:
                     
                     DrawConvergence();
                     
                 break;
+                
+                case 5:
+                    
+                    done = 1;
+                    
+                break;
+                
+                default:
+                    TOMREGS->bg = 0x000F;
+                
+            }
+        
+        }
+        
+        hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+        
+    }
+    
+};
+
+
+void loadPatternMenuLines(){
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+
+    settings->lineXOffset = 38;
+    settings->lineYOffset = 98 + settings->PALOffset;
+
+    resetAllLines();
+
+    updateLine(settings, mainFont, lineTextBox[1], "Color & Black Levels", settings->lineXOffset, setLineYPos(0), RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Geometry", settings->lineXOffset, setLineYPos(1), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[3], "Help", settings->lineXOffset, setLineYPos(3), WHITE);
+    updateLine(settings, mainFont, lineTextBox[4], "Options", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Back to Main Menu", settings->lineXOffset, setLineYPos(5), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+
+    show_display_layer(settings->d, 2);
+
+};
+
+void testPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 5; //counting from zero
+    settings->menuState = 1;
+    
+    loadPatternMenuLines();
+        
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 2;
+            }
+        }
+        
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+			else{
+				settings->menuState = 1;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+
+		if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+			else{
+				settings->menuState = lastMenuLine;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+		
+        // Option: back to the previous menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            
+            switch(settings->menuState){
+                    
+                case 1:
+                    
+                    openScreenFrom(ColorPatternMenu, loadPatternMenuLines);
+                    
+                break;
+                
+                case 2:
+                    
+                    openScreenFrom(GeometryPatternMenu, loadPatternMenuLines);
+                    
+                break;
+                    
+                case 3:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+                    
+                break;
+                    
+                case 4:
+                    
+                    openScreenFrom(OptionsMenu, loadPatternMenuLines);
+                    
+                break;
                     
                 //return to main menu
-                case 15:
+                case 5:
                     
                     done = 1;
                     
