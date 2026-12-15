@@ -33,6 +33,7 @@ void DrawHelp(int option){
     switch(option){
         
         case HELP_BARS:
+        case HELP_GRID:
         case HELP_BLEED:
         case HELP_IRE:
         case HELP_601CB:

@@ -484,11 +484,6 @@ void Draw601ColorBars(){
             settings->controllerLock = 1;
             DrawHelp(HELP_601CB);
         }
-
-        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
-            settings->controllerLock = 1;
-            DrawHelp(HELP_BARS);
-        }
         
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;
