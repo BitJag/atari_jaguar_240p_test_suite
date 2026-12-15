@@ -153,6 +153,8 @@ int main () {
         }
         
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            int returnTo = settings->menuState;
+
             settings->controllerLock = 1;
         
             switch(settings->menuState){
@@ -222,7 +224,7 @@ int main () {
             
             resetAllLines();
             loadMainMenuLines();
-            settings->menuState = 1;
+            selectMenuLine(returnTo);
         
         }
     
@@ -346,6 +348,15 @@ void OptionsMenu(){
 
 };
 
+void selectMenuLine(int item){
+
+    settings->menuState = item;
+    settings->menuStateOld = item;
+    updateLine(settings, mainFont, lineTextBox[1], '\0', 999999, 999999, WHITE);
+    updateLine(settings, mainFont, lineTextBox[item], '\0', 999999, 999999, RED);
+
+};
+
 // Opens a screen from a submenu and comes back to it, with the same item selected.
 void openScreenFrom(void (*screen)(void), void (*reloadLines)(void)){
 
@@ -354,11 +365,7 @@ void openScreenFrom(void (*screen)(void), void (*reloadLines)(void)){
     hide_or_show_display_layer_range(settings->d, 1, 0, 2);
     screen();
     reloadLines();
-
-    settings->menuState = returnTo;
-    settings->menuStateOld = returnTo;
-    updateLine(settings, mainFont, lineTextBox[1], '\0', 999999, 999999, WHITE);
-    updateLine(settings, mainFont, lineTextBox[returnTo], '\0', 999999, 999999, RED);
+    selectMenuLine(returnTo);
 
 };
 
@@ -470,6 +477,12 @@ void testPatternMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -683,6 +696,12 @@ void VideoTestsMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -880,6 +899,12 @@ void AudioTestsMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -1030,6 +1055,12 @@ void HardwareMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             

@@ -31,6 +31,8 @@ sprite *SDSprite;
 
 void loadMainMenuLines();
 
+void selectMenuLine(int item);
+
 void testPatternMenu();
 
 void VideoTestsMenu();
