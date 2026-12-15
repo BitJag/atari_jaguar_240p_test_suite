@@ -930,7 +930,9 @@ void AudioTestsMenu(){
                     
                 //MDFourier
                 case 3:
-                    
+
+                    openScreenFrom(MDFourier, loadAudioMenuLines);
+
                 break;
                     
                 //DrawHelp

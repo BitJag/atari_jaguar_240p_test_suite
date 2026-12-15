@@ -21,6 +21,7 @@
 #include "tests.h"
 #include "controller_test.h"
 #include "sysinfo.h"
+#include "mdfourier.h"
 
 extern uint8_t back;
 phrase *backData;
