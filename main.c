@@ -98,7 +98,7 @@ int main () {
     attach_sprite_to_display_at_layer(SDSprite, settings->d, 1);
     
     //PAL/NTSC check - PAL = 0, NTSC = 1
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
     
     show_display(settings->d); 
     
@@ -276,7 +276,7 @@ void OptionsMenu(){
 
     drawOptionHelp(settings->menuState);
 
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
 
     show_display_layer(settings->d, 2);
 
@@ -387,7 +387,7 @@ void loadMainMenuLines(){
     updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[7], "Credits", settings->lineXOffset, setLineYPos(8), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
     
@@ -424,7 +424,7 @@ void testPatternMenu(){
     
     updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
         
@@ -633,7 +633,7 @@ void loadVideoMenuLines(){
     updateLine(settings, mainFont, lineTextBox[12], "Options", settings->lineXOffset, setLineYPos(12), WHITE);
     updateLine(settings, mainFont, lineTextBox[13], "Back to Main Menu", settings->lineXOffset, setLineYPos(13), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
@@ -836,7 +836,7 @@ void loadAudioMenuLines(){
     updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
@@ -992,7 +992,7 @@ void loadHardwareMenuLines(){
     updateLine(settings, mainFont, lineTextBox[8], "Options", settings->lineXOffset, setLineYPos(8), WHITE);
     updateLine(settings, mainFont, lineTextBox[9], "Back to Main Menu", settings->lineXOffset, setLineYPos(9), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
@@ -1165,8 +1165,8 @@ void drawCredits(){
                 case 0:
 
                     updateLine(settings, mainFont, lineTextBox[1], "Code:", settings->lineXOffset, setLineYPos(0), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[2], " Artemio Urbina @Artemio", settings->lineXOffset, setLineYPos(1), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[3], " William Thorup @BitJag", settings->lineXOffset, setLineYPos(2), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[2], " William Thorup @BitJag", settings->lineXOffset, setLineYPos(1), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[3], " Artemio Urbina @Artemio", settings->lineXOffset, setLineYPos(2), WHITE);
                     updateLine(settings, mainFont, lineTextBox[4], "Patterns:", settings->lineXOffset, setLineYPos(3), GREEN);
                     updateLine(settings, mainFont, lineTextBox[5], " Artemio Urbina", settings->lineXOffset, setLineYPos(4), WHITE);
                     updateLine(settings, mainFont, lineTextBox[6], "SDK:", settings->lineXOffset, setLineYPos(5), GREEN);
@@ -1175,12 +1175,12 @@ void drawCredits(){
                     updateLine(settings, mainFont, lineTextBox[9], " Keith Raney", settings->lineXOffset, setLineYPos(8), WHITE);
                     updateLine(settings, mainFont, lineTextBox[10], "Donna Art:", settings->lineXOffset, setLineYPos(9), GREEN);
                     updateLine(settings, mainFont, lineTextBox[11], " Jose Salot @pepe_salot", settings->lineXOffset, setLineYPos(10), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[12], "Menu Art:", settings->lineXOffset, setLineYPos(11), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[13], " Asher", settings->lineXOffset, setLineYPos(12), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[14], "Advisor:", settings->lineXOffset, setLineYPos(13), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[15], "  ()  ", settings->lineXOffset, setLineYPos(14), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[12], "Menu Art:", settings->lineXOffset + 150, setLineYPos(9), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[13], " Asher", settings->lineXOffset + 150, setLineYPos(10), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[14], "Hardware borrowed from:", settings->lineXOffset, setLineYPos(11), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[15], " El Diablo (Jorge Velazquez)", settings->lineXOffset, setLineYPos(12), WHITE);
 
-                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.5.1 - 11/01/2022", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
+                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.6.0 - 12/14/2026", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
 
                     updateLine(settings, mainFont, lineTextBox[17], "Option - Return To Main Menu", settings->lineXOffset, setLineYPos(16) + 4, WHITE);
                 break;
