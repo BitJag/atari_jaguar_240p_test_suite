@@ -20,6 +20,7 @@
 #include "patterns.h"
 #include "tests.h"
 #include "controller_test.h"
+#include "sysinfo.h"
 
 extern uint8_t back;
 phrase *backData;

@@ -7,7 +7,8 @@ SRCC=	main.c\
 	help.c\
 	patterns.c\
 	tests.c\
-	controller_test.c
+	controller_test.c\
+	sysinfo.c
 SRCS=
 SRCH=
 STRUCT_S=$(wildcard ./struct/*.s)
