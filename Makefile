@@ -8,9 +8,11 @@ SRCC=	main.c\
 	patterns.c\
 	tests.c\
 	controller_test.c\
-	sysinfo.c\
-	mdfourier.c
-SRCS=	mdf_dsp.s
+	mdfourier.c\
+	mdf_sine.c\
+	sysinfo.c
+SRCS=\
+	mdf_dsp.s
 SRCH=
 STRUCT_S=$(wildcard ./struct/*.s)
 GFX_S=$(wildcard ./gfx/data/*.s) 

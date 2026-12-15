@@ -2,7 +2,11 @@
 ;  MDFourier DSP player for the 240p Test Suite
 ;  Artemio Urbina
 ;
-;  Step 1: one steady tone at rate / 8, from an 8 sample table.
+;  Sine synthesizer: a 32-bit phase counter steps through a 1024-entry sine table,
+;  with rounded linear interpolation between entries, and a gain for each channel.
+;  The frequency is step * rate / 2^32. A step of 2^29 is rate / 8, which only
+;  uses table entries, so it gives the same samples as the 8-sample table did.
+;
 ;  Replaces rmvlib's sound driver while it runs, call init_sound_driver()
 ;  again to get it back.
 ;
@@ -19,16 +23,19 @@ R_I2Sreg        equ $F1A14C
 SCLKreg         equ $F1A150
 SMODEreg        equ $F1A154
 DSPRAM          equ $F1B000
-DSPRAMEnd       equ $F1D000
 
 ; D_FLAGS bits
 I2SEna          equ $00000020
 RegPage         equ $00004000
 
-; rmvlib writes its left channel to R_I2S ("Zerosquare fix")
-; Step 1 checks this on hardware
+; rmvlib writes its left channel to R_I2S ("Zerosquare fix"), checked on hardware
 LeftOut         equ R_I2Sreg
 RightOut        equ L_I2Sreg
+
+; Sine table, 1024 longs, in the upper half of DSP RAM. Loaded by mdf_dsp_sine.
+; The interrupt stack grows down from its start.
+DSP_Sine        equ DSPRAM+$1000
+SineMask        equ (1024*4)-1              ; Byte offset wrap
 
         .text
 
@@ -55,30 +62,56 @@ DSP_Begin:
 
 ; =======================================================================================
 ;  DSP_I2S
-;  Writes the next table sample to the DAC, masked per channel
+;  Next sample: phase += step, table lookup with interpolation, gain per channel
 ; =======================================================================================
 DSP_I2S:
         movei   #D_FLAGSreg, r30
         movei   #DSP_Params, r14
         load    (r30), r29              ; Flags, restored on return
-        load    (r14), r15              ; Table index, 0 to 7
-        moveq   #7, r20
-        move    r15, r16
-        addq    #1, r15
-        shlq    #2, r16                 ; Byte offset in table
-        and     r20, r15                ; Next index
-        movei   #DSP_Table, r17
+        load    (r14), r15              ; Phase
+        load    (r14+1), r16            ; Step
+        movei   #DSP_Sine, r17
+        movei   #SineMask, r22
+        add     r16, r15                ; Phase += step
+        move    r15, r18
         store   r15, (r14)
-        add     r16, r17
-        load    (r17), r18              ; Sample
-        load    (r14+1), r21            ; Left mask
-        load    (r14+2), r22            ; Right mask
-        and     r18, r21
-        and     r18, r22
+        move    r15, r19
+        shrq    #22, r18                ; Table index, 10 bits
+        shrq    #7, r19                 ; Fraction, next 15 bits
+        shlq    #2, r18                 ; Byte offset of this entry
+        shlq    #17, r19
+        move    r18, r23
+        shrq    #17, r19                ; Fraction, 0 to 32767
+        addq    #4, r23                 ; Byte offset of the next entry
+        and     r22, r23                ; Wraps at the end of the table
+        add     r17, r18
+        add     r17, r23
+        movei   #16384, r20             ; Rounds the 15-bit shifts
+        load    (r18), r21              ; This entry
+        load    (r23), r24              ; Next entry
+        sub     r21, r24                ; Difference, small: at most 202
+        imult   r19, r24                ; Difference * fraction
+        add     r20, r24
+        sharq   #15, r24
+        add     r24, r21                ; Interpolated sample
+
+        ; Gain as sample + sample * (gain - 32768) / 32768, so 32768 is exact unity
+        load    (r14+2), r25            ; Left gain - 32768, -32768 to 0
+        load    (r14+3), r26            ; Right gain - 32768
+        move    r21, r10
+        move    r21, r11
+        imult   r25, r10
+        imult   r26, r11
+        add     r20, r10
+        add     r20, r11
+        sharq   #15, r10
+        sharq   #15, r11
+        add     r21, r10                ; Left sample
+        add     r21, r11                ; Right sample
         movei   #LeftOut, r23
         movei   #RightOut, r24
-        store   r21, (r23)
-        store   r22, (r24)
+        store   r10, (r23)
+        store   r11, (r24)
 
         load    (r31), r28              ; Return from interrupt, as in rmvlib
         bset    #10, r29                ; Clear I2S latch
@@ -93,8 +126,8 @@ DSP_I2S:
 ;  Sets the sample rate and enables the I2S interrupt. Runs in register bank 1
 ; =======================================================================================
 DSP_Init:
-        movei   #DSPRAMEnd, r31
-        moveta  r31, r31                ; Interrupt stack, bank 0
+        movei   #DSP_Sine, r31
+        moveta  r31, r31                ; Interrupt stack, bank 0, below the table
         movei   #SCLKreg, r10
         movei   #SMODEreg, r11
         movei   #DSP_SCLK, r12
@@ -110,20 +143,25 @@ DSP_Init:
 DSP_Idle:
         jr      DSP_Idle
         nop
+        .rept   8                       ; Keeps the data below out of the prefetch
+        nop
+        .endr
+        jr      DSP_Idle                ; In case the loop is ever left
+        nop
+        .rept   8
+        nop
+        .endr
 
 ; =======================================================================================
 ;  DSP data, written by the 68000
 ; =======================================================================================
         .long
 DSP_Params:
-DSP_Index:      dc.l    0               ; Table index
-DSP_LMask:      dc.l    0               ; Left mask, 0 mutes, -1 plays
-DSP_RMask:      dc.l    0               ; Right mask
+DSP_Phase:      dc.l    0               ; Phase, 32 bits for a full cycle
+DSP_Step:       dc.l    0               ; Added to the phase each sample
+DSP_LGain:      dc.l    -32768          ; Left gain - 32768: -32768 mutes, 0 is full scale
+DSP_RGain:      dc.l    -32768          ; Right gain - 32768
 DSP_SCLK:       dc.l    8               ; Sample rate divider
-DSP_Table:
-        .rept   8                       ; Tone samples
-        dc.l    0
-        .endr
         .long
 DSP_End:
 
@@ -133,7 +171,7 @@ DSP_Size        equ DSP_End-DSP_Begin
 
 ; =======================================================================================
 ;  void mdf_dsp_start(int sclk)
-;  Stops the DSP, copies the player to DSP RAM and starts it
+;  Stops the DSP, copies the player to DSP RAM and starts it, muted
 ; =======================================================================================
         .globl  _mdf_dsp_start
 _mdf_dsp_start:
@@ -160,27 +198,42 @@ _mdf_dsp_stop:
         rts
 
 ; =======================================================================================
-;  void mdf_dsp_masks(int left, int right)
-;  0 mutes a channel, -1 plays it
+;  void mdf_dsp_sine(const short *table)
+;  Loads the 1024 sine entries, sign extended to longs
 ; =======================================================================================
-        .globl  _mdf_dsp_masks
-_mdf_dsp_masks:
-        move.l  4(sp), DSP_LMask
-        move.l  8(sp), DSP_RMask
-        rts
-
-; =======================================================================================
-;  void mdf_dsp_table(short *samples)
-;  Loads the 8 samples of the tone, sign extended to longs
-; =======================================================================================
-        .globl  _mdf_dsp_table
-_mdf_dsp_table:
+        .globl  _mdf_dsp_sine
+_mdf_dsp_sine:
         move.l  4(sp), a0
-        lea     DSP_Table, a1
-        moveq   #7, d1
+        lea     DSP_Sine, a1
+        move.w  #1023, d1
 .load:
         move.w  (a0)+, d0
         ext.l   d0
         move.l  d0, (a1)+
         dbra    d1, .load
+        rts
+
+; =======================================================================================
+;  void mdf_dsp_gain(int left, int right)
+;  0 mutes a channel, 32768 is full scale. Stored as gain - 32768 for the DSP
+; =======================================================================================
+        .globl  _mdf_dsp_gain
+_mdf_dsp_gain:
+        move.l  4(sp), d0
+        sub.l   #32768, d0
+        move.l  d0, DSP_LGain
+        move.l  8(sp), d0
+        sub.l   #32768, d0
+        move.l  d0, DSP_RGain
+        rts
+
+; =======================================================================================
+;  void mdf_dsp_tone(unsigned int step)
+;  Sets the frequency and restarts the phase, so each tone starts the same way.
+;  The step goes first, so the next sample is already the new tone
+; =======================================================================================
+        .globl  _mdf_dsp_tone
+_mdf_dsp_tone:
+        move.l  4(sp), DSP_Step
+        move.l  #0, DSP_Phase
         rts

@@ -4,6 +4,12 @@
 // The playback rate is the system clock / (64 * (SCLK + 1)), SCLK 8.
 
 #define MDF_SCLK 8
+// Rates games use, measured from recordings
+#define MDF_SCLK_GAMES  19          // 20,774 Hz, most games
+#define MDF_SCLK_LLAMA  27          // 14,839 Hz, Tempest 2000 and Defender 2000
+#define MDF_SCLK_DOOM   39          // 10,387 Hz, Doom
+
+#define SCLK_REG (*(volatile uint32_t *)0xF1A150)
 
 #define OUT_BOTH    0
 #define OUT_LEFT    1
@@ -13,44 +19,58 @@
 // DSP player from the mdf_dsp.s file
 void mdf_dsp_start(int sclk);
 void mdf_dsp_stop();
-void mdf_dsp_masks(int left, int right);
-void mdf_dsp_table(short *samples);
+void mdf_dsp_sine(const short *table);
+void mdf_dsp_gain(int left, int right);
+void mdf_dsp_tone(unsigned int step);
 
-// 8-sample sine starting at 45 degrees, so each cycle ends on zero.
-void mdfLoadTone(int amplitude){
+// Tables from mdf_sine.c, made by tools/mdf_sine_table.py
+extern const short mdfSine[1024];
+extern const unsigned int mdfSweep[64];
+extern const unsigned int mdfSweepGames[32];
+extern const unsigned int mdfSweepLlama[32];
+extern const unsigned int mdfSweepDoom[32];
 
-    short samples[8];
-    int s = (amplitude * 46341 + 32768) >> 16;   // amplitude * sin(45)
+// Gain 32768 is full scale
+#define MDF_FULL    32768
+// Sweeps at -3 dB, as in the DOS version
+#define MDF_SWEEP   23198
+// Step for rate / 8, the DAC clock tone
+#define MDF_CLOCK   0x20000000
 
-    samples[0] = s;
-    samples[1] = amplitude;
-    samples[2] = s;
-    samples[3] = 0;
-    samples[4] = -s;
-    samples[5] = -amplitude;
-    samples[6] = -s;
-    samples[7] = 0;
+// Gain and outputs in use, uninitialized: initialized globals live in cartridge space
+int mdfGain;
+int mdfOutput;
 
-    mdf_dsp_table(samples);
+void mdfSetGain(){
+
+    switch(mdfOutput){
+        case OUT_BOTH:
+            mdf_dsp_gain(mdfGain, mdfGain);
+        break;
+        case OUT_LEFT:
+            mdf_dsp_gain(mdfGain, 0);
+        break;
+        case OUT_RIGHT:
+            mdf_dsp_gain(0, mdfGain);
+        break;
+        default:
+            mdf_dsp_gain(0, 0);
+        break;
+    }
 
 };
 
 void mdfSetOutput(int output){
 
-    switch(output){
-        case OUT_BOTH:
-            mdf_dsp_masks(-1, -1);
-        break;
-        case OUT_LEFT:
-            mdf_dsp_masks(-1,  0);
-        break;
-        case OUT_RIGHT:
-            mdf_dsp_masks( 0, -1);
-        break;
-        default: 
-            mdf_dsp_masks( 0,  0);
-        break;
-    }
+    mdfOutput = output;
+    mdfSetGain();
+
+};
+
+void mdfSetLevel(int gain){
+
+    mdfGain = gain;
+    mdfSetGain();
 
 };
 
@@ -113,6 +133,71 @@ void ExecuteClock(){
 
 };
 
+// 0 to -60 dB in 12 dB steps, at rate / 8
+void ExecuteLevel(){
+
+    int step = 0, frame = 0;
+    const int level[6] = { MDF_FULL, 8230, 2067, 519, 130, 33 };
+
+    mdfSetOutput(OUT_BOTH);
+    for(step = 0; step < 6; step++){
+        mdfSetLevel(level[step]);
+        for(frame = 0; frame < 20; frame++)
+            WaitVSyncMDF();
+    }
+
+    mdfSetOutput(OUT_SILENCE);
+    mdfSetLevel(MDF_FULL);
+
+};
+
+// Left, right and both, at rate / 8
+void ExecuteSeparation(){
+
+    int step = 0, frame = 0;
+    const int output[3] = { OUT_LEFT, OUT_RIGHT, OUT_BOTH };
+
+    for(step = 0; step < 3; step++){
+        mdfSetOutput(output[step]);
+        for(frame = 0; frame < 20; frame++)
+            WaitVSyncMDF();
+    }
+
+    mdfSetOutput(OUT_SILENCE);
+
+};
+
+// Log spaced tones, 8 frames each and 2 of silence
+void ExecuteSweep(const unsigned int *tone, int count){
+
+    int note = 0, frame = 0;
+
+    mdfSetLevel(MDF_SWEEP);
+    for(note = 0; note < count; note++){
+        mdf_dsp_tone(tone[note]);
+        mdfSetOutput(OUT_BOTH);
+        for(frame = 0; frame < 8; frame++)
+            WaitVSyncMDF();
+
+        mdfSetOutput(OUT_SILENCE);
+        for(frame = 0; frame < 2; frame++)
+            WaitVSyncMDF();
+    }
+
+    mdfSetLevel(MDF_FULL);
+    mdf_dsp_tone(MDF_CLOCK);
+
+};
+
+// Sweep at another rate, the DAC keeps running while SCLK changes
+void ExecuteRate(int sclk, const unsigned int *tone, int count){
+
+    SCLK_REG = sclk;
+    ExecuteSweep(tone, count);
+    SCLK_REG = MDF_SCLK;
+
+};
+
 // Matches mdfblocksJAG.mfn
 void MDFSequence(){
 
@@ -122,6 +207,13 @@ void MDFSequence(){
     ExecuteSilence();
 
     ExecuteClock();
+    ExecuteSweep(mdfSweep, 64);
+    ExecuteLevel();
+    ExecuteSeparation();
+
+    ExecuteRate(MDF_SCLK_GAMES, mdfSweepGames, 32);
+    ExecuteRate(MDF_SCLK_LLAMA, mdfSweepLlama, 32);
+    ExecuteRate(MDF_SCLK_DOOM, mdfSweepDoom, 32);
 
     ExecuteSilence();
     ExecutePulseTrain();
@@ -133,6 +225,9 @@ void ExecuteMDF(){
     mdfCancel = 0;
     MDFSequence();
     mdfSetOutput(OUT_SILENCE);
+    SCLK_REG = MDF_SCLK;
+    mdfSetLevel(MDF_FULL);
+    mdf_dsp_tone(MDF_CLOCK);
 
 };
 
@@ -160,8 +255,10 @@ void MDFourier(){
 
     DrawMDFourier();
     mdf_dsp_start(MDF_SCLK);
-    mdfLoadTone(32767);
+    mdf_dsp_sine(mdfSine);
+    mdfGain = MDF_FULL;
     mdfSetOutput(OUT_SILENCE);
+    mdf_dsp_tone(MDF_CLOCK);
 
     while(!done){
         read_joypad_state(settings->j_state);
