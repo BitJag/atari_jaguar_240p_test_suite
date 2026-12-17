@@ -1319,6 +1319,129 @@ void DrawPhaseCheck(){
 
 };
 
+void DrawDisappear(){
+
+    int i = 0;
+    int exit = 0;
+    int flash = 0;
+    int top = settings->PALOffset;
+    uint16_t frames = 0;
+    uint16_t seconds = 0;
+    uint16_t minutes = 0;
+    uint16_t hours = 0;
+    const char *label[4] = { "Hours", "Minutes", "Seconds", "Frames" };
+
+    TOMREGS->bg = 0x0000;
+
+    disappearNumbersData = malloc(sizeof(uint8_t) * (320 * 34));
+    lz77_unpack(gpu_addr, &numbers, (uint8_t*)disappearNumbersData);
+
+    for(i = 0; i != 11; i++){
+        disappearDigitsSprite[i] = new_sprite(24, 34, 28 + (i * 24), 32 + top, DEPTH8, disappearNumbersData + (3 * ((i%3) == 2 ? 10 : 0)));
+        disappearDigitsSprite[i]->dwidth = 40;
+        attach_sprite_to_display_at_layer(disappearDigitsSprite[i], settings->d, 13);
+    }
+
+    for(i = 0; i != 4; i++){
+        disappearTextBox[i] = newTextBox((char*)label[i], 64, 13, mainFont, 0, settings->d, disappearDigitsSprite[i * 3]->x, disappearDigitsSprite[i * 3]->y - 14, 13, 0);
+        updateLine(settings, mainFont, disappearTextBox[i], NULL, 999999, 999999, WHITE);
+    }
+
+    disappearSDSprite = new_sprite(56, 101, 132, 85 + top, DEPTH16, SDData);
+    attach_sprite_to_display_at_layer(disappearSDSprite, settings->d, 12);
+    disappearSDBlink = newSDBlink(disappearSDSprite, 13);
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        vsync();
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+
+        frames++;
+        if(frames > (settings->PALNTSC ? 59 : 49)){
+            frames = 0;
+            seconds++;
+        }
+        if(seconds > 59){
+            seconds = 0;
+            minutes++;
+        }	
+        if(minutes > 59){
+            minutes = 0;
+            hours++;
+        }
+        if(hours > 99){
+            hours = 0;
+        }
+
+        disappearDigitsSprite[0]->data = disappearNumbersData + (3 * (hours / 10));
+        disappearDigitsSprite[1]->data = disappearNumbersData + (3 * (hours % 10));
+        disappearDigitsSprite[3]->data = disappearNumbersData + (3 * (minutes / 10));
+        disappearDigitsSprite[4]->data = disappearNumbersData + (3 * (minutes % 10));
+        disappearDigitsSprite[6]->data = disappearNumbersData + (3 * (seconds / 10));
+        disappearDigitsSprite[7]->data = disappearNumbersData + (3 * (seconds % 10));
+        disappearDigitsSprite[9]->data = disappearNumbersData + (3 * (frames / 10));
+        disappearDigitsSprite[10]->data = disappearNumbersData + (3 * (frames % 10));
+
+        if(flash){
+            flash--;
+            if(!flash)
+                TOMREGS->bg = 0x0000;
+        }
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_DISAPPEAR);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            disappearSDSprite->invisible = !disappearSDSprite->invisible;
+        }
+
+        if((settings->joy1 & JOYPAD_C) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(!flash){
+                TOMREGS->bg = 0xFFFF;
+                flash = 2;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        updateSDBlink(disappearSDBlink);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    TOMREGS->bg = 0x0000;
+
+    disappearSDBlink = freeSDBlink(disappearSDBlink);
+    disappearSDSprite->invisible = 1;
+    detach_sprite_from_display(disappearSDSprite);
+    free(disappearSDSprite);
+
+    for(i = 0; i != 4; i++)
+        disappearTextBox[i] = freeTextBox(disappearTextBox[i]);
+
+    for(i = 0; i != 11; i++){
+        disappearDigitsSprite[i]->invisible = 1;
+        detach_sprite_from_display(disappearDigitsSprite[i]);
+        free(disappearDigitsSprite[i]);
+    }
+
+    free(disappearNumbersData);
+
+};
+
 void LEDZoneTest(){
     
     int i = 0;

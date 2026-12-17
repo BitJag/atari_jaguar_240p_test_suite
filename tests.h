@@ -104,6 +104,13 @@ screen *phaseCheckScreen;
 sprite *phaseCheckSprite;
 sprite *phaseSDSprite[5];
 SDBlink *phaseSDBlink[5];
+
+phrase *disappearNumbersData;
+sprite *disappearDigitsSprite[11];
+sprite *disappearSDSprite;
+SDBlink *disappearSDBlink;
+textBox *disappearTextBox[4];
+void DrawDisappear();
 void DrawPhaseCheck();
 
 phrase *ledData;

@@ -876,7 +876,7 @@ void loadVideoMenuLines(){
     vsync();
     
     settings->lineXOffset = 38;
-    settings->lineYOffset = 57 + settings->PALOffset;
+    settings->lineYOffset = 53 + settings->PALOffset;
     
     resetAllLines();
         
@@ -891,10 +891,11 @@ void loadVideoMenuLines(){
     updateLine(settings, mainFont, lineTextBox[9], "Phase Check", settings->lineXOffset, setLineYPos(8), WHITE);
     updateLine(settings, mainFont, lineTextBox[10], "Backlit Zone Test", settings->lineXOffset, setLineYPos(9), WHITE);	
     updateLine(settings, mainFont, lineTextBox[11], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(10), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Disappearing Logo", settings->lineXOffset, setLineYPos(11), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[12], "Help", settings->lineXOffset, setLineYPos(12), WHITE);
-    updateLine(settings, mainFont, lineTextBox[13], "Options", settings->lineXOffset, setLineYPos(13), WHITE);
-    updateLine(settings, mainFont, lineTextBox[14], "Back to Main Menu", settings->lineXOffset, setLineYPos(14), WHITE);
+    updateLine(settings, mainFont, lineTextBox[13], "Help", settings->lineXOffset, setLineYPos(13), WHITE);
+    updateLine(settings, mainFont, lineTextBox[14], "Options", settings->lineXOffset, setLineYPos(14), WHITE);
+    updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
        
@@ -905,7 +906,7 @@ void loadVideoMenuLines(){
 void VideoTestsMenu(){
     
     int done = 0;
-    int lastMenuLine = 14; //counting from zero
+    int lastMenuLine = 15; //counting from zero
     settings->menuState = 1;
     
     loadVideoMenuLines();
@@ -1050,8 +1051,15 @@ void VideoTestsMenu(){
                     
                 break;
                     
-                //DrawHelp
+                //DrawDisappear
                 case 12:
+                    
+                    DrawDisappear();
+                    
+                break;
+                    
+                //DrawHelp
+                case 13:
 
                     hide_or_show_display_layer_range(settings->d, 0, 0, 15);
                     hide_or_show_display_layer_range(settings->d, 1, 14, 14);
@@ -1063,14 +1071,14 @@ void VideoTestsMenu(){
                 break;
                     
                 //OptionsMenu
-                case 13:
+                case 14:
                     
                     openScreenFrom(OptionsMenu, loadVideoMenuLines);
                     
                 break;
                     
                 //return to main menu
-                case 14:
+                case 15:
                     
                     done = 1;
                     

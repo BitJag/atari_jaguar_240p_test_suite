@@ -51,6 +51,7 @@ void DrawHelp(int option){
         case HELP_SOUND:
         case HELP_MDFOURIER:
         case HELP_PHASE:
+        case HELP_DISAPPEAR:	
             totalPages = 1;
         break;
 
@@ -466,6 +467,19 @@ void DrawHelp(int option){
                         break;
                     }
                     
+                break;
+
+                case HELP_DISAPPEAR:
+
+                    switch(page){
+
+                        case 0:
+                            updateLine(settings, mainFont, helpLineTextBox[0], "DISAPPEARING LOGO", 999999, 999999, GREEN);
+
+                            updateLine(settings, mainFont, helpTextBox, "This test allows you to use a slow motion camera to measure how long it takes from pressing A to when the logo disappears.^^You can also use a photodiode and press C, which turns the whole back to white for 2 frames.", 999999, 999999, WHITE);
+                        break;
+                    }
+
                 break;
 
                 case HELP_PHASE:
