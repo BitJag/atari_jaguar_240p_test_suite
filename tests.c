@@ -2547,6 +2547,13 @@ void AudioSyncTest(){
             settings->controllerLock = 0;
         }
 
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            running = 0;
+            reset = 1;
+            DrawHelp(HELP_AUDIOSYNC);
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             running = !running;
@@ -2600,6 +2607,7 @@ void GPURAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int GPUByteSize = 4096;
     int pages = GPUByteSize/128;
@@ -2696,6 +2704,12 @@ void GPURAMTest(){
             settings->controllerLock = 0;
         }
 
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
+
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             if(currentPage < (pages-1)){
@@ -2746,6 +2760,7 @@ void DSPRAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int DSPByteSize = 8192;
     int pages = DSPByteSize/128;
@@ -2842,6 +2857,12 @@ void DSPRAMTest(){
             settings->controllerLock = 0;
         }
 
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
+
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             if(currentPage < (pages-1)){
@@ -2892,6 +2913,7 @@ void DRAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int totalLines = 32;
     int pageSizeInBytes = totalLines * 16/*bytes per line*/;
@@ -3013,6 +3035,12 @@ void DRAMTest(){
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
         }
+
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
 
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;

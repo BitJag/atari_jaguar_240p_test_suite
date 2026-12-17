@@ -1,4 +1,5 @@
 #include "sysinfo.h"
+#include "help.h"
 
 // Identifies the boot ROM and Jerry's waveform ROM by CRC32
 
@@ -164,6 +165,11 @@ void ROMInfo(){
         
         if((settings->joy1 & 0xFFFFFF) == 0)
             settings->controllerLock = 0;
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_ROMS);
+        }
 
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;

@@ -43,11 +43,15 @@
 #define HELP_SOUND 21
 #define HELP_LED 23
 #define HELP_LAG 24
+#define HELP_AUDIOSYNC 27
 #define HELP_ALTERNATE 25
 #define HELP_MDFOURIER 29
+#define HELP_MEMVIEW 31
 #define HELP_CONVERGENCE 32
 #define HELP_DISAPPEAR 33
 #define HELP_PHASE 34
+#define HELP_CONTROLLER 35
+#define HELP_ROMS 36
 
 extern uint8_t help;
 phrase *helpData;
@@ -58,6 +62,8 @@ textBox *helpLineTextBox[HELPTOTALLINES];
 textBox *helpTextBox;
 
 void DrawHelp(int option);
+
+void helpTitle(char *title);
 
 void resetHelpLines();
 
