@@ -1520,7 +1520,7 @@ void drawCredits(){
                     updateLine(settings, mainFont, lineTextBox[5], " Artemio Urbina", settings->lineXOffset, setLineYPos(4), WHITE);
                     updateLine(settings, mainFont, lineTextBox[6], "SDK:", settings->lineXOffset, setLineYPos(5), GREEN);
                     updateLine(settings, mainFont, lineTextBox[7], " https://github.com/theRemovers/rmvlib", settings->lineXOffset, setLineYPos(6), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[8], "Monoscope Pattern:", settings->lineXOffset, setLineYPos(7), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[8], "Original Monoscope Pattern:", settings->lineXOffset, setLineYPos(7), GREEN);
                     updateLine(settings, mainFont, lineTextBox[9], " Keith Raney", settings->lineXOffset, setLineYPos(8), WHITE);
                     updateLine(settings, mainFont, lineTextBox[10], "Donna Art:", settings->lineXOffset, setLineYPos(9), GREEN);
                     updateLine(settings, mainFont, lineTextBox[11], " Jose Salot @pepe_salot", settings->lineXOffset, setLineYPos(10), WHITE);

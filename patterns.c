@@ -331,6 +331,7 @@ void DrawEBU(){
     
 };
 
+//Matched -I and +Q with the vectorscope to the closest I could get in RGB 16 bit space through composite video. (set from the burst)
 void DrawSMPTE(){
     
     int selection = 1;
