@@ -96,6 +96,9 @@ int main () {
     lz77_unpack(gpu_addr, &SD, (uint8_t*)SDData);
     SDSprite = new_sprite(56, 101, 216, 71 + settings->PALOffset, DEPTH16, SDData);
     attach_sprite_to_display_at_layer(SDSprite, settings->d, 1);
+
+    loadSDBlinkData();
+    menuSDBlink = newSDBlink(SDSprite, 2);
     
     //PAL/NTSC check - PAL = 0, NTSC = 1
     updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
@@ -106,6 +109,7 @@ int main () {
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
 //         debugConsole->seek(debugConsole,0,SEEK_SET);
 //         fprintf(debugConsole,"%d",MODE_D);
@@ -212,6 +216,7 @@ int main () {
                 case 7:
 
                     SDSprite->invisible = 1;
+                    updateSDBlink(menuSDBlink);
                     drawCredits();
                     SDSprite->invisible = 0;
 
@@ -284,6 +289,7 @@ void OptionsMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
 
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -434,6 +440,7 @@ void ColorPatternMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -615,6 +622,7 @@ void GeometryPatternMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -756,6 +764,7 @@ void testPatternMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -905,6 +914,7 @@ void VideoTestsMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -1115,6 +1125,7 @@ void AudioTestsMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -1273,6 +1284,7 @@ void HardwareMenu(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;

@@ -103,10 +103,7 @@ sprite *phaseSprite;
 screen *phaseCheckScreen;
 sprite *phaseCheckSprite;
 sprite *phaseSDSprite[5];
-extern uint8_t SDBlink1;
-extern uint8_t SDBlink2;
-phrase *SDBlinkData[2];
-sprite *phaseBlinkSprite[5];
+SDBlink *phaseSDBlink[5];
 void DrawPhaseCheck();
 
 phrase *ledData;

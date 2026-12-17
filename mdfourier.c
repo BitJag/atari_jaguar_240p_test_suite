@@ -83,6 +83,7 @@ void WaitVSyncMDFCheck(){
     vsync();
     read_joypad_state(settings->j_state);
     settings->joy1 = settings->j_state->j1;
+    updateSDBlink(menuSDBlink);
 
     if((settings->joy1 & 0xFFFFFF) == 0)
         settings->controllerLock = 0;
@@ -265,6 +266,7 @@ void MDFourier(){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
 
         if((settings->joy1 & 0xFFFFFF) == 0)
             settings->controllerLock = 0;

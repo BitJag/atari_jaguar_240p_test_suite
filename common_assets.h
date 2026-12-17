@@ -107,4 +107,26 @@ void hide_or_show_display_layer_range(display *d, int hideShow, int first, int l
 
 void reset_position_of_display_layer_range(display *d, int first, int last);
 
+// SD blink
+extern uint8_t SDBlink1;
+extern uint8_t SDBlink2;
+phrase *SDBlinkData[2];
+
+typedef struct {
+    sprite *sd;
+    sprite *eyes;
+    int counter;
+    int blinking;
+}SDBlink;
+
+SDBlink *menuSDBlink;
+
+void loadSDBlinkData();
+
+SDBlink *newSDBlink(sprite *sd, int layer);
+
+void updateSDBlink(SDBlink *b);
+
+SDBlink *freeSDBlink(SDBlink *b);
+
 #endif  

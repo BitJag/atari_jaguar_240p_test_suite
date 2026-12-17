@@ -304,3 +304,70 @@ void reset_position_of_display_layer_range(display *d, int first, int last){
     }
 
 };
+
+void loadSDBlinkData(){
+
+    SDBlinkData[0] = malloc(sizeof(uint8_t) * (32 * 8 * 2));
+    SDBlinkData[1] = malloc(sizeof(uint8_t) * (32 * 8 * 2));
+    lz77_unpack(gpu_addr, &SDBlink1, (uint8_t*)SDBlinkData[0]);
+    lz77_unpack(gpu_addr, &SDBlink2, (uint8_t*)SDBlinkData[1]);
+
+};
+
+SDBlink *newSDBlink(sprite *sd, int layer){
+
+    SDBlink *b = malloc(sizeof(SDBlink));
+
+    b->sd = sd;
+    b->counter = 0;
+    b->blinking = 0;
+    b->eyes = new_sprite(32, 8, sd->x + 16, sd->y + 32, DEPTH16, SDBlinkData[0]);
+    b->eyes->invisible = 1;
+    attach_sprite_to_display_at_layer(b->eyes, settings->d, layer);
+
+    return b;
+
+};
+
+void updateSDBlink(SDBlink *b){
+
+    b->eyes->x = b->sd->x + 16;
+    b->eyes->y = b->sd->y + 32;
+
+    b->counter++;
+    if(b->counter > 230){
+        if(!b->blinking){
+            if(rand() % 100 < 2){
+                b->blinking = 1;
+                b->counter = 230;
+                b->eyes->data = SDBlinkData[0];
+            }
+        }
+        else{
+            if(b->counter == 232)
+                b->eyes->data = SDBlinkData[1];
+
+            if(b->counter == 234)
+                b->eyes->data = SDBlinkData[0];
+
+            if(b->counter >= 238){
+                b->counter = 0;
+                b->blinking = 0;
+            }
+        }
+    }
+
+    b->eyes->invisible = !b->blinking || b->sd->invisible;
+
+};
+
+SDBlink *freeSDBlink(SDBlink *b){
+
+    b->eyes->invisible = 1;
+    detach_sprite_from_display(b->eyes);
+    free(b->eyes);
+    free(b);
+
+    return NULL;
+
+};
