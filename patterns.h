@@ -67,6 +67,7 @@ void DrawCoorBleed();
 extern uint8_t monoscope;
 extern uint8_t monoscopePal;
 extern uint8_t monoscopeLine;
+extern uint8_t monoscopeLinePal;
 phrase *monoscopeData;
 phrase *monoscopeLineData;
 sprite *monoscopeSprite;

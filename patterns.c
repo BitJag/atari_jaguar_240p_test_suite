@@ -621,9 +621,17 @@ void DrawMonoScope(){
     monoscopeSprite->invisible = 0;
     attach_sprite_to_display_at_layer(monoscopeSprite, settings->d, 12);
     
-    monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 240) * 1) );
-    lz77_unpack(gpu_addr, &monoscopeLine, (uint8_t*)monoscopeLineData);
-    monoscopeLineSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH8, monoscopeLineData);
+    // Red squares are at NTSC 0.9231, PAL 1.1093
+    if(settings->PALNTSC){
+        monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 240) * 1) );
+        lz77_unpack(gpu_addr, &monoscopeLine, (uint8_t*)monoscopeLineData);
+        monoscopeLineSprite = new_sprite(320, 240, 0, 0, DEPTH8, monoscopeLineData);
+    }
+    else{
+        monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 288) * 1) );
+        lz77_unpack(gpu_addr, &monoscopeLinePal, (uint8_t*)monoscopeLineData);
+        monoscopeLineSprite = new_sprite(320, 288, 0, 0, DEPTH8, monoscopeLineData);
+    }
     monoscopeLineSprite->trans = 1;
     monoscopeLineSprite->invisible = 0;
     attach_sprite_to_display_at_layer(monoscopeLineSprite, settings->d, 13);
@@ -632,7 +640,7 @@ void DrawMonoScope(){
     
     if(!settings->PALNTSC && !settings->monoscopeWarning){
         settings->monoscopeWarning = 1;
-        DrawMessage("WARNING", "PAL has not been verified on hardware yet. The red squares are drawn for NTSC and will not look square.");
+        DrawMessage("WARNING", "PAL has not been verified on hardware yet. The red squares use the pixel aspect expected from the PAL clock.");
     }
     
     while(!exit){
