@@ -663,3 +663,58 @@ void helpTitle(char *title){
     updateLine(settings, mainFont, helpLineTextBox[0], title, 160 - width / 2, 999999, GREEN);
 
 };
+
+// Message box with a title that uses the help window
+void DrawMessage(char *title, char *text){
+
+    int i = 0;
+    int exit = 0;
+
+    hide_or_show_display_layer_range(settings->d, 0, 14, 15);
+
+    helpData = malloc(sizeof(uint8_t) * 280 * 198 * 2);
+    lz77_unpack(gpu_addr, &help, (uint8_t*)helpData);
+    helpSprite = new_sprite(280, 198, 20, 22 + settings->PALOffset, DEPTH16, helpData);
+    attach_sprite_to_display_at_layer(helpSprite, settings->d, 14);
+
+    for(i = 0 ; i != HELPTOTALLINES; i++){
+        helpLineTextBox[i] = newTextBox("       ", 320, 9, mainFont, 0, settings->d, helpSprite->x + 10, helpSprite->y + 25 + (i * 9), 15, 1);
+    }
+    updateLine(settings, mainFont, helpLineTextBox[0], "        ", helpSprite->x + 40, helpSprite->y + 23, GREEN);
+    updateLine(settings, mainFont, helpLineTextBox[2], "Press Option to Close", helpSprite->x + 76, helpSprite->y + 182, WHITE);
+    helpTitle(title);
+
+    helpTextBox = newTextBox("       ", 256, 320, mainFont, 0, settings->d, helpSprite->x + 10, helpSprite->y + 25 + (2 * 9), 15, 1);
+    updateLine(settings, mainFont, helpTextBox, text, 999999, 999999, WHITE);
+
+    hide_or_show_display_layer_range(settings->d, 1, 14, 15);
+
+    while(!exit){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 14, 15);
+
+    for(i = 0 ; i != HELPTOTALLINES; i++){
+        helpLineTextBox[i] = freeTextBox(helpLineTextBox[i]);
+    }
+
+    freeTextBox(helpTextBox);
+
+    helpSprite->invisible = 1;
+    detach_sprite_from_display(helpSprite);
+    free(helpSprite);
+    free(helpData);
+
+};

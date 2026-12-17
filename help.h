@@ -64,6 +64,7 @@ textBox *helpTextBox;
 void DrawHelp(int option);
 
 void helpTitle(char *title);
+void DrawMessage(char *title, char *text);
 
 void resetHelpLines();
 

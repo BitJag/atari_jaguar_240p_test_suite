@@ -630,6 +630,11 @@ void DrawMonoScope(){
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
     
+    if(!settings->PALNTSC && !settings->monoscopeWarning){
+        settings->monoscopeWarning = 1;
+        DrawMessage("WARNING", "PAL has not been verified on hardware yet. The red squares are drawn for NTSC and will not look square.");
+    }
+    
     while(!exit){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
@@ -1296,6 +1301,11 @@ void DrawOverscan(){
     }
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+    
+    if(settings->PALNTSC && !fullWidth && !settings->overscanNote){
+        settings->overscanNote = 1;
+        DrawMessage("NOTE", "You can draw 31 more pixels horizontally by enabling Full width in Options.");
+    }
     
     while(1){
         read_joypad_state(settings->j_state);

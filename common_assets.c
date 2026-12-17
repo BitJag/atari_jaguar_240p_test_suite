@@ -11,6 +11,8 @@ globalSettings *initGlobalSettings(){
     s->PALOffset = (s->PALNTSC ? 0 : 24);
     s->fullWidth = 0;
     s->interlaced = 0;
+    s->overscanNote = 0;
+    s->monoscopeWarning = 0;
 
     
     s->j_state = malloc(sizeof(joypad_state));

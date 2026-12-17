@@ -425,7 +425,7 @@ void loadColorMenuLines(){
     vsync();
 
     settings->lineXOffset = 38;
-    settings->lineYOffset = 70 + settings->PALOffset;
+    settings->lineYOffset = 62 + settings->PALOffset;
 
     resetAllLines();
 
@@ -440,7 +440,9 @@ void loadColorMenuLines(){
     updateLine(settings, mainFont, lineTextBox[9], "100 IRE", settings->lineXOffset, setLineYPos(8), WHITE);
     updateLine(settings, mainFont, lineTextBox[10], "Sharpness", settings->lineXOffset, setLineYPos(9), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[11], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(11), WHITE);
+    updateLine(settings, mainFont, lineTextBox[11], "Help", settings->lineXOffset, setLineYPos(11), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Options", settings->lineXOffset, setLineYPos(12), WHITE);
+    updateLine(settings, mainFont, lineTextBox[13], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(13), WHITE);
 
     updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
@@ -451,7 +453,7 @@ void loadColorMenuLines(){
 void ColorPatternMenu(){
     
     int done = 0;
-    int lastMenuLine = 11; //counting from zero
+    int lastMenuLine = 13; //counting from zero
     settings->menuState = 1;
     
     loadColorMenuLines();
@@ -588,6 +590,23 @@ void ColorPatternMenu(){
                 break;
                 
                 case 11:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+
+                break;
+
+                case 12:
+
+                    openScreenFrom(OptionsMenu, loadColorMenuLines);
+
+                break;
+
+                case 13:
                     
                     done = 1;
                     
@@ -613,7 +632,7 @@ void loadGeometryMenuLines(){
     vsync();
 
     settings->lineXOffset = 38;
-    settings->lineYOffset = 98 + settings->PALOffset;
+    settings->lineYOffset = 89 + settings->PALOffset;
 
     resetAllLines();
 
@@ -622,7 +641,9 @@ void loadGeometryMenuLines(){
     updateLine(settings, mainFont, lineTextBox[3], "Overscan", settings->lineXOffset, setLineYPos(2), WHITE);
     updateLine(settings, mainFont, lineTextBox[4], "Convergence", settings->lineXOffset, setLineYPos(3), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[5], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Help", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(6), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(7), WHITE);
 
     updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
@@ -633,7 +654,7 @@ void loadGeometryMenuLines(){
 void GeometryPatternMenu(){
     
     int done = 0;
-    int lastMenuLine = 5; //counting from zero
+    int lastMenuLine = 7; //counting from zero
     settings->menuState = 1;
     
     loadGeometryMenuLines();
@@ -730,6 +751,23 @@ void GeometryPatternMenu(){
                 break;
                 
                 case 5:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+
+                break;
+
+                case 6:
+
+                    openScreenFrom(OptionsMenu, loadGeometryMenuLines);
+
+                break;
+
+                case 7:
                     
                     done = 1;
                     

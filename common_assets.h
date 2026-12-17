@@ -60,6 +60,8 @@ typedef struct {
     int PALOffset;
     int fullWidth;
     int interlaced;
+    int overscanNote;
+    int monoscopeWarning;
 
     joypad_state *j_state;
     long joy1;
