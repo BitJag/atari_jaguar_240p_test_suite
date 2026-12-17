@@ -793,16 +793,17 @@ void loadPatternMenuLines(){
     vsync();
 
     settings->lineXOffset = 38;
-    settings->lineYOffset = 98 + settings->PALOffset;
+    settings->lineYOffset = 94 + settings->PALOffset;
 
     resetAllLines();
 
     updateLine(settings, mainFont, lineTextBox[1], "Color & Black Levels", settings->lineXOffset, setLineYPos(0), RED);
     updateLine(settings, mainFont, lineTextBox[2], "Geometry", settings->lineXOffset, setLineYPos(1), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "HCFR Patterns", settings->lineXOffset, setLineYPos(2), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[3], "Help", settings->lineXOffset, setLineYPos(3), WHITE);
-    updateLine(settings, mainFont, lineTextBox[4], "Options", settings->lineXOffset, setLineYPos(4), WHITE);
-    updateLine(settings, mainFont, lineTextBox[5], "Back to Main Menu", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[4], "Help", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
 
     updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
@@ -813,7 +814,7 @@ void loadPatternMenuLines(){
 void testPatternMenu(){
     
     int done = 0;
-    int lastMenuLine = 5; //counting from zero
+    int lastMenuLine = 6; //counting from zero
     settings->menuState = 1;
     
     loadPatternMenuLines();
@@ -890,8 +891,14 @@ void testPatternMenu(){
                     openScreenFrom(GeometryPatternMenu, loadPatternMenuLines);
                     
                 break;
-                    
+
                 case 3:
+
+                    openScreenFrom(DrawHCFR, loadPatternMenuLines);
+
+                break;
+                    
+                case 4:
 
                     hide_or_show_display_layer_range(settings->d, 0, 0, 15);
                     hide_or_show_display_layer_range(settings->d, 1, 14, 14);
@@ -902,14 +909,14 @@ void testPatternMenu(){
                     
                 break;
                     
-                case 4:
+                case 5:
                     
                     openScreenFrom(OptionsMenu, loadPatternMenuLines);
                     
                 break;
                     
                 //return to main menu
-                case 5:
+                case 6:
                     
                     done = 1;
                     
@@ -1520,7 +1527,7 @@ void drawCredits(){
                     updateLine(settings, mainFont, lineTextBox[5], " Artemio Urbina", settings->lineXOffset, setLineYPos(4), WHITE);
                     updateLine(settings, mainFont, lineTextBox[6], "SDK:", settings->lineXOffset, setLineYPos(5), GREEN);
                     updateLine(settings, mainFont, lineTextBox[7], " https://github.com/theRemovers/rmvlib", settings->lineXOffset, setLineYPos(6), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[8], "Original Monoscope Pattern:", settings->lineXOffset, setLineYPos(7), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[8], "Monoscope Pattern:", settings->lineXOffset, setLineYPos(7), GREEN);
                     updateLine(settings, mainFont, lineTextBox[9], " Keith Raney", settings->lineXOffset, setLineYPos(8), WHITE);
                     updateLine(settings, mainFont, lineTextBox[10], "Donna Art:", settings->lineXOffset, setLineYPos(9), GREEN);
                     updateLine(settings, mainFont, lineTextBox[11], " Jose Salot @pepe_salot", settings->lineXOffset, setLineYPos(10), WHITE);

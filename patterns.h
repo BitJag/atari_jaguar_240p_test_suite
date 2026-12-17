@@ -29,6 +29,7 @@ extern uint8_t color;
 phrase *colorData;
 sprite *colorSprite;
 void DrawColorBars();
+void DrawHCFR();
 
 screen *ireScreen;
 sprite *ireSprite;

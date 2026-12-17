@@ -421,3 +421,44 @@ char *regionLabel(){
     return settings->interlaced ? "PAL 320x576i" : "PAL 320x288p";
 
 };
+
+// Only 32-bit objects display in 24-bit mode, and only those in 16-bit so we
+// hide them before calling, the second vsync lets the hidden list show first
+void setRGB24(int on){
+
+    vsync();
+    vsync();
+    TOMREGS->vmode = (on ? RGB24 : RGB16)|CSYNC|BGEN|PWIDTH4|VIDEN;
+
+};
+
+int textWidth(char *text){
+
+    int width = 0;
+
+    while(*text)
+        width += mainFont->char_widths[*text++ - 32] + mainFont->kerning;
+
+    return width;
+
+};
+
+// Draws text into a 320 pixel wide 32-bit buffer using the main font
+void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color){
+
+    int i = 0, j = 0;
+    uint8_t *glyphs = (uint8_t*)fontMapWhiteData;
+
+    while(*text){
+        int c = *text++ - 32;
+        uint8_t *src = glyphs + mainFont->char_offsets[c];
+
+        for(j = 0; j < 8; j++)   
+            for(i = 0; i < mainFont->char_widths[c]; i++)
+                if(src[j * 512 + i] && x + i >= 0 && x + i < 320)
+                    buf[(y + j) * 320 + x + i] = color;
+
+        x += mainFont->char_widths[c] + mainFont->kerning;
+    }
+
+};

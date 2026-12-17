@@ -72,6 +72,10 @@ void DrawHelp(int option){
         case HELP_MONOSCOPE:
             totalPages = 3;
         break;
+
+        case HELP_HCFR:
+            totalPages = 4;
+        break;
         
     };
     
@@ -580,6 +584,44 @@ void DrawHelp(int option){
 
                 break;
 
+                case HELP_HCFR:
+
+                    switch(page){
+
+                        case 0:
+                            helpTitle("HCFR PATTERNS (1/4)");
+
+                            updateLine(settings, mainFont, helpTextBox, "The HCFR Colormeter software profiles and calibrates displays with a pattern generator and a colorimeter.^^It shows Delta E values, chromaticity diagrams and gamma curves to help you adjust your display:^  https://sourceforge.net/p/hcfr/wiki/Home/", 999999, 999999, WHITE);
+                            textRangeColorChange(helpTextBox, 206, 41, WHITE, GREEN);
+
+                            updateLine(settings, mainFont, helpLineTextBox[1], "Continued...", 999999, 999999, WHITE);
+                        break;
+
+                        case 1:
+                            helpTitle("HCFR PATTERNS (2/4)");
+
+                            updateLine(settings, mainFont, helpTextBox, "In HCFR click File -> New, select DVD Manual as the generator and your colorimeter, and click OK.^^In Advanced -> Preferences, General tab, set \"Colors to add when measuring primaries and secondaries\" to White.", 999999, 999999, WHITE);
+
+                            updateLine(settings, mainFont, helpLineTextBox[1], "Continued...", 999999, 999999, WHITE);
+                        break;
+
+                        case 2:
+                            helpTitle("HCFR PATTERNS (3/4)");
+
+                            updateLine(settings, mainFont, helpTextBox, "In the References tab choose REC601 for NTSC CRTs, PAL/SECAM for PAL CRTs, REC709 for flat panels and sRGB for PC monitors, and select the same standard here.^^White point is normally D65; Japanese SDTVs often used D93. Gamma usually defaults to BT.1886, power law 2.4.", 999999, 999999, WHITE);
+
+                            updateLine(settings, mainFont, helpLineTextBox[1], "Continued...", 999999, 999999, WHITE);
+                        break;
+
+                        case 3:
+                            helpTitle("HCFR PATTERNS (4/4)");
+
+                            updateLine(settings, mainFont, helpTextBox, "Pick the same color in HCFR's Measure menu. Left and Right change the color, B goes back to the first one and C changes the standard.^^Colors are shown in 24-bit mode; blue has 7 bits on this console.^^Pattern data and testing by Dan Mons and Keith Raney.", 999999, 999999, WHITE);
+                        break;
+                    }
+
+                break;
+
                 case HELP_SOUND:
 
                     switch(page){
@@ -716,5 +758,90 @@ void DrawMessage(char *title, char *text){
     detach_sprite_from_display(helpSprite);
     free(helpSprite);
     free(helpData);
+
+};
+
+// Floating menu window as in the other versions. Returns the option, or -1 when closed
+int DrawFloatMenu(char *title, char **options, int count, int selected, int helpPage){
+
+    int i = 0;
+    int done = 0;
+    int sel = selected;
+    int oldSel = selected;
+    int lines = count + 3;
+    int x = 100;
+    int y = 58 + settings->PALOffset;
+    phrase *menuData = NULL;
+    sprite *menuSprite = NULL;
+    textBox *line[16];
+
+    menuData = malloc(sizeof(uint8_t) * 120 * 123 * 2);
+    lz77_unpack(gpu_addr, &floatMenu, (uint8_t*)menuData);
+    menuSprite = new_sprite(120, 123, x, y, DEPTH16, menuData);
+    attach_sprite_to_display_at_layer(menuSprite, settings->d, 14);
+
+    // title, options, "Close Menu" and the help line
+    for(i = 0; i != lines; i++){
+        char *text = i == 0 ? title : i <= count ? options[i - 1] : i == count + 1 ? "Close Menu" : "Down + Option for help";
+        int ty = i == 0 ? y + 10 : i <= count ? y + 10 + (count < 4 ? 4 : 2) * 9 + (i - 1) * 9 : i == count + 1 ? y + 10 + 11 * 9 : y + 10 + 13 * 9;
+
+        line[i] = newTextBox("       ", 160, 9, mainFont, 0, settings->d, 0, 0, 15, 1);
+        updateLine(settings, mainFont, line[i], text, 160 - textWidth(text) / 2, ty, i == 0 ? GREEN : i - 1 == sel ? RED : WHITE);
+        if(i == lines - 1 && !helpPage)
+            line[i]->tbSprite->invisible = 1;
+    }
+
+    hide_or_show_display_layer_range(settings->d, 1, 14, 15);
+
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        updateSDBlink(menuSDBlink);
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(helpPage && (settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(helpPage);
+            hide_or_show_display_layer_range(settings->d, 1, 14, 15);
+        }
+
+        if((settings->joy1 & (JOYPAD_UP | JOYPAD_DOWN)) && !(settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            oldSel = sel;
+            if(settings->joy1 & JOYPAD_DOWN)
+                sel = sel < count ? sel + 1 : 0;
+            else
+                sel = sel > 0 ? sel - 1 : count;
+            updateLine(settings, mainFont, line[oldSel + 1], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, line[sel + 1], '\0', 999999, 999999, RED);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & (JOYPAD_B | JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            sel = count;
+            done = 1;
+        }
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 14, 15);
+
+    for(i = 0; i != lines; i++)
+        line[i] = freeTextBox(line[i]);
+
+    menuSprite->invisible = 1;
+    detach_sprite_from_display(menuSprite);
+    free(menuSprite);
+    free(menuData);
+
+    return sel == count ? -1 : sel;
 
 };

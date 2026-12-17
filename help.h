@@ -52,8 +52,10 @@
 #define HELP_PHASE 34
 #define HELP_CONTROLLER 35
 #define HELP_ROMS 36
+#define HELP_HCFR 37
 
 extern uint8_t help;
+extern uint8_t floatMenu;
 phrase *helpData;
 sprite *helpSprite;
 
@@ -65,6 +67,7 @@ void DrawHelp(int option);
 
 void helpTitle(char *title);
 void DrawMessage(char *title, char *text);
+int DrawFloatMenu(char *title, char **options, int count, int selected, int helpPage);
 
 void resetHelpLines();
 

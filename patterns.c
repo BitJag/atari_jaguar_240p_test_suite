@@ -1,4 +1,5 @@
-#include "./patterns.h"
+#include "patterns.h"
+#include "hcfr.h"
 
 void DrawPluge(){
     
@@ -331,7 +332,6 @@ void DrawEBU(){
     
 };
 
-//Matched -I and +Q with the vectorscope to the closest I could get in RGB 16 bit space through composite video. (set from the burst)
 void DrawSMPTE(){
     
     int selection = 1;
@@ -622,7 +622,7 @@ void DrawMonoScope(){
     monoscopeSprite->invisible = 0;
     attach_sprite_to_display_at_layer(monoscopeSprite, settings->d, 12);
     
-    // Red squares are at NTSC 0.9231, PAL 1.1093
+    // Red squares for each pixel aspect: NTSC 0.9231, PAL 1.1093
     if(settings->PALNTSC){
         monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 240) * 1) );
         lz77_unpack(gpu_addr, &monoscopeLine, (uint8_t*)monoscopeLineData);
@@ -1617,4 +1617,156 @@ void DrawConvergence(){
     
 };
 
+// HCFR standard selector. Returns -1 when closed
+int selectHCFRStandard(int current){
 
+    int i = 0;
+    char *names[HCFR_TYPES];
+
+    for(i = 0; i != HCFR_TYPES; i++)
+        names[i] = (char*)hcfr_data[i].name;
+
+    return DrawFloatMenu("Select Standard", names, HCFR_TYPES, current, HELP_HCFR);
+
+};
+
+// Color window and label, a third of the screen as in the other versions
+void drawHCFRColor(uint32_t *p, int type, int num){
+
+    int x = 0, y = 0;
+    char label[40];
+    const HCFR_DATA *c = &hcfr_data[type].data[num];
+    uint32_t *line = p + 80 * 320;
+    int values[3] = {c->r, c->g, c->b};
+    char *t = label;
+    const char *n = c->name;
+
+    for(x = 107; x != 213; x++)
+        line[x] = PIX24(c->r, c->g, c->b);
+    for(y = 1; y != 80; y++)
+        blitmove(line, line + y * 320, 320 * 4);
+
+    // "name rrr,ggg,bbb"
+    while(*n)
+        *t++ = *n++;
+    *t++ = ' ';
+    for(x = 0; x != 3; x++){
+        *t++ = '0' + values[x] / 100;
+        *t++ = '0' + values[x] / 10 % 10;
+        *t++ = '0' + values[x] % 10;
+        *t++ = x != 2 ? ',' : '\0';
+    }
+
+    blitset(p + 168 * 320, 0, 320 * 10 * 4);
+    drawText24(p, (320 - textWidth(label)) / 2, 169, label, PIX24(127, 127, 127));
+
+};
+
+void DrawHCFR(){
+
+    int type = 0;
+    int num = 0;
+    int redraw = 1;
+    int exit = 0;
+    screen *hcfrScreen = NULL;
+    sprite *hcfrSprite = NULL;
+    uint32_t *p = NULL;
+
+    type = selectHCFRStandard(0);
+    if(type < 0)
+        return;
+
+    hcfrScreen = new_screen();
+    alloc_simple_screen(DEPTH32, 320, 240, hcfrScreen);
+    p = (uint32_t*)hcfrScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+
+    hcfrSprite = sprite_of_screen(0, settings->PALOffset, hcfrScreen);
+    hcfrSprite->trans = 0;
+    hcfrSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(hcfrSprite, settings->d, 13);
+
+    settings->fadeToColor = 0x0000;
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 0, 0, 2);
+    hide_or_show_display_layer_range(settings->d, 1, 3, 13);
+    setRGB24(1);
+    hcfrSprite->invisible = 0;
+
+    while(!exit){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if(redraw){
+            drawHCFRColor(p, type, num);
+            redraw = 0;
+        }
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            hcfrSprite->invisible = 1;
+            setRGB24(0);
+            DrawHelp(HELP_HCFR);
+            setRGB24(1);
+            hcfrSprite->invisible = 0;
+        }
+
+        if((settings->joy1 & JOYPAD_LEFT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(num > 0){
+                num--;
+                redraw = 1;
+            }
+        }
+
+        if((settings->joy1 & (JOYPAD_RIGHT | JOYPAD_A)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(num < HCFR_LEN){
+                num++;
+                redraw = 1;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            num = 0;
+            redraw = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_C) && settings->controllerLock == 0){
+            int newType = 0;
+
+            settings->controllerLock = 1;
+            hcfrSprite->invisible = 1;
+            setRGB24(0);
+            newType = selectHCFRStandard(type);
+            if(newType >= 0 && newType != type){
+                type = newType;
+                num = 0;
+            }
+            redraw = 1;
+            setRGB24(1);
+            hcfrSprite->invisible = 0;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+    }
+
+    hcfrSprite->invisible = 1;
+    setRGB24(0);
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    detach_sprite_from_display(hcfrSprite);
+    free(hcfrSprite);
+    free(hcfrScreen->data);
+    free(hcfrScreen);
+
+};
