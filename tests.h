@@ -111,6 +111,9 @@ sprite *disappearSDSprite;
 SDBlink *disappearSDBlink;
 textBox *disappearTextBox[4];
 void DrawDisappear();
+
+textBox *altTextBox[42];
+void Alternate240p480i();
 void DrawPhaseCheck();
 
 phrase *ledData;

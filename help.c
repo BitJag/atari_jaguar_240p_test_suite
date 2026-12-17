@@ -52,6 +52,7 @@ void DrawHelp(int option){
         case HELP_MDFOURIER:
         case HELP_PHASE:
         case HELP_DISAPPEAR:	
+        case HELP_ALTERNATE:
             totalPages = 1;
         break;
 
@@ -467,6 +468,19 @@ void DrawHelp(int option){
                         break;
                     }
                     
+                break;
+
+                case HELP_ALTERNATE:
+
+                    switch(page){
+
+                        case 0:
+                            updateLine(settings, mainFont, helpLineTextBox[0], "ALTERNATE 240p/480i", 999999, 999999, GREEN); 
+
+                            updateLine(settings, mainFont, helpTextBox, "Some devices have a delay when the source changes between resolutions, which happens in some games. This test allows to time that delay manually.^^Press A to switch the resolution; press it again when you are able to see the screen back in your display.", 999999, 999999, WHITE);
+                        break;
+                    }
+                
                 break;
 
                 case HELP_DISAPPEAR:

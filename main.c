@@ -910,7 +910,7 @@ void loadVideoMenuLines(){
     updateLine(settings, mainFont, lineTextBox[8], "Checkerboard", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[9], "Phase Check", settings->lineXOffset, setLineYPos(8), WHITE);
     updateLine(settings, mainFont, lineTextBox[10], "Backlit Zone Test", settings->lineXOffset, setLineYPos(9), WHITE);	
-    updateLine(settings, mainFont, lineTextBox[11], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(10), WHITE);
+    updateLine(settings, mainFont, lineTextBox[11], "Alternate 240p/480i", settings->lineXOffset, setLineYPos(10), WHITE);
     updateLine(settings, mainFont, lineTextBox[12], "Disappearing Logo", settings->lineXOffset, setLineYPos(11), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[13], "Help", settings->lineXOffset, setLineYPos(13), WHITE);
@@ -1068,6 +1068,8 @@ void VideoTestsMenu(){
                     
                 //Alternate240p480i
                 case 11:
+                    
+                    Alternate240p480i();
                     
                 break;
                     

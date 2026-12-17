@@ -373,31 +373,42 @@ SDBlink *freeSDBlink(SDBlink *b){
 
 };
 
+// Waits until VC wraps to the top of the next field
+void waitFieldTop(){
+
+    while((TOMREGS->vc & 0x7FF) < 500);
+    while((TOMREGS->vc & 0x7FF) >= 500);
+
+};
+
 // For 480i VP + 1 is the half lines per field, odd for interlaced.
-// rmvlib redraws its list when VC equals VDB, which only one field reaches.
-// Redraw when VC is below VDB + 2, the first line of either field.
+// A 480i field ends mid-line so 240p can come back with its lines on odd half lines.
+// The redraw uses VC below VDB + 2
 void setInterlaced(int interlaced){
 
     op_branch_object ob3 = settings->d->h.ob3;
+    unsigned short int count = 0;
+    int vp = settings->PALNTSC ? 523 : 623;
 
     settings->interlaced = interlaced;
 
-    if(interlaced){
-        ob3.cc = O_BRGT;
-        ob3.ypos = a_vdb + 2;
-    }
-    else{
-        ob3.cc = O_BREQ;
-        ob3.ypos = (a_vdb + 1) & 0xfffe;
-    }
+    ob3.cc = O_BRGT;
+    ob3.ypos = a_vdb + 2;
 
     settings->d->h.ob3 = ob3;
-
-    if(settings->PALNTSC)
-        TOMREGS->vp = interlaced ? 524 : 523;
-    else
-        TOMREGS->vp = interlaced ? 624 : 623;
-
+    TOMREGS->vp = interlaced ? vp + 1 : vp;
+    
+    if(!interlaced) {
+        count = vblCounter;
+        waitFieldTop();
+        waitFieldTop();
+        if(vblCounter == count){    
+            TOMREGS->vp = vp + 1;
+            waitFieldTop();
+            TOMREGS->vp = vp;
+        }
+    }
+    
 };
 
 char *regionLabel(){

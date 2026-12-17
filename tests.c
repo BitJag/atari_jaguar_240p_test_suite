@@ -1442,6 +1442,124 @@ void DrawDisappear(){
 
 };
 
+void timeString(char *str, uint32_t frames){
+
+    int fps = settings->PALNTSC ? 60 : 50;
+    int part[4];
+    int i = 0;
+
+    part[3] = frames % fps;
+    frames /= fps;
+    part[2] = frames % 60;
+    frames /= 60;    
+    part[1] = frames % 60;
+    part[0] = (frames / 60) % 100;
+
+    for(i = 0; i < 4; i++) {
+        str[i * 3] = '0' + part[i] / 10;
+        str[i * 3 + 1] = '0' + part[i] % 10;
+        str[i * 3 + 2] = i < 3 ? ':' : '\0';
+    }
+
+};
+
+void Alternate240p480i(){
+
+    int i = 0;
+    int exit = 0;
+    int current = 0;
+    int status = 0;
+    int oldInterlaced = settings->interlaced;
+    int top = settings->PALOffset;
+    uint32_t elapsed = 0;
+    uint32_t times[20];
+    char str[40];
+
+    setInterlaced(0);
+
+    altTextBox[0] = newTextBox("Current Resolution: 240p", 256, 11, mainFont, 0, settings->d, 32, 14 + top, 13, 0);
+    updateLine(settings, mainFont, altTextBox[0], NULL, 999999, 999999, GREEN);
+    altTextBox[1] = newTextBox("Elapsed Timer: 00:00:00:00", 256, 11, mainFont, 0, settings->d, 32, 23 + top, 13, 0);
+    updateLine(settings, mainFont, altTextBox[1], NULL, 999999, 999999, WHITE);
+
+    for(i = 0; i < 20; i++){
+        altTextBox[2 + i] = newTextBox(" ", 192, 11, mainFont, 0, settings->d, 16, 41 + i * 9 + top, 13, 0);
+        altTextBox[22 + i] = newTextBox(" ", 96, 11, mainFont, 0, settings->d, 208, 41 + i * 9 + top, 13, 0);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        vsync();
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+
+        elapsed++;
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_ALTERNATE);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+
+            if(current == 20){
+                for(i = 0; i < 20; i++){
+                    updateLine(settings, mainFont, altTextBox[2 + i], " ", 999999, 999999, WHITE);
+                    updateLine(settings, mainFont, altTextBox[22 + i], " ", 999999, 999999, RED);
+                }
+                current = 0;
+            }
+
+            times[current] = elapsed;
+
+            if(status == 0){
+                setInterlaced(!settings->interlaced);
+                updateLine(settings, mainFont, altTextBox[0], settings->interlaced ? "Current Resolution: 480i" : "Current Resolution: 240p", 999999, 999999, GREEN);
+
+                strcpy(str, settings->interlaced ? "Switched 480i: " : "Switched 240p: ");
+                timeString(str + 15, elapsed);
+                updateLine(settings, mainFont, altTextBox[2 + current], str, 999999, 999999, WHITE);
+            }
+            else{
+                strcpy(str, "Viewed: ");
+                timeString(str + 8, elapsed);
+                updateLine(settings, mainFont, altTextBox[2 + current], str, 999999, 999999, WHITE);
+
+                if(current > 0){
+                    timeString(str, times[current] - times[current - 1]);
+                    updateLine(settings, mainFont, altTextBox[22 + current], str, 999999, 999999, RED);
+                }
+            }
+
+            status = !status;
+            current++;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        strcpy(str, "Elapsed Timer: ");
+        timeString(str + 15, elapsed);
+        updateLine(settings, mainFont, altTextBox[1], str, 999999, 999999, WHITE);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    setInterlaced(oldInterlaced);
+
+    for(i = 0; i < 42; i++)
+        altTextBox[i] = freeTextBox(altTextBox[i]);
+
+};
+
 void LEDZoneTest(){
     
     int i = 0;
