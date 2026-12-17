@@ -1210,6 +1210,36 @@ void DrawCheckBoard(){
     
 };
 
+void phaseBlink(int n, int *counter, int *blinking){
+
+    counter[n]++;
+    if(counter[n] <= 230)
+        return;
+
+    if(!blinking[n]){
+        if(rand() % 100 < 25){
+            blinking[n] = 1;
+            counter[n] = 230;
+            phaseBlinkSprite[n]->data = SDBlinkData[0];
+            phaseBlinkSprite[n]->invisible = 0;
+        }
+        return;
+    }
+
+    if(counter[n] == 232)
+        phaseBlinkSprite[n]->data = SDBlinkData[1];
+
+    if(counter[n] == 234)
+        phaseBlinkSprite[n]->data = SDBlinkData[0];
+
+    if(counter[n] >= 238){
+        phaseBlinkSprite[n]->invisible = 1;
+        counter[n] = 0;
+        blinking[n] = 0;
+    }
+
+};
+
 void DrawPhaseCheck(){
 
     int i = 0;
@@ -1217,6 +1247,8 @@ void DrawPhaseCheck(){
     int check = 0;
     int align = -3;                 // Genesis default, range -24 to 18
     int top = settings->PALOffset;
+    int counter[5] = { 0, 0, 0, 0, 0 };
+    int blinking[5] = { 0, 0, 0, 0, 0 };
 
     // Phase colors
     TOMREGS->clut1[16] = 0x03C0;
@@ -1229,19 +1261,27 @@ void DrawPhaseCheck(){
     lz77_unpack(gpu_addr, &phase, (uint8_t*)phaseData);
     phaseSprite = new_sprite(320, 236, 0, top, DEPTH8, phaseData);
     phaseSprite->trans = 0;
-    attach_sprite_to_display_at_layer(phaseSprite, settings->d, 12);
+    attach_sprite_to_display_at_layer(phaseSprite, settings->d, 11);
 
     phaseCheckScreen = new_screen();
     alloc_simple_screen(DEPTH8, 320, 240, phaseCheckScreen);
     drawCheckerboard(phaseCheckScreen, 0);
     phaseCheckSprite = sprite_of_screen(0, top, phaseCheckScreen);
     phaseCheckSprite->invisible = 1;
-    attach_sprite_to_display_at_layer(phaseCheckSprite, settings->d, 12);
+    attach_sprite_to_display_at_layer(phaseCheckSprite, settings->d, 11);
 
-    // Gillian
+    SDBlinkData[0] = malloc(sizeof(uint8_t) * (32 * 8 * 2));
+    SDBlinkData[1] = malloc(sizeof(uint8_t) * (32 * 8 * 2));
+    lz77_unpack(gpu_addr, &SDBlink1, (uint8_t*)SDBlinkData[0]);
+    lz77_unpack(gpu_addr, &SDBlink2, (uint8_t*)SDBlinkData[1]);
+
     for(i = 0; i < 5; i++){
         phaseSDSprite[i] = new_sprite(56, 101, 24 + 56 * i + align, 68 + top, DEPTH16, SDData);
-        attach_sprite_to_display_at_layer(phaseSDSprite[i], settings->d, 13);
+        attach_sprite_to_display_at_layer(phaseSDSprite[i], settings->d, 12);
+
+        phaseBlinkSprite[i] = new_sprite(32, 8, 24 + 56 * i + align + 16, 68 + top + 32, DEPTH16, SDBlinkData[0]);
+        phaseBlinkSprite[i]->invisible = 1;
+        attach_sprite_to_display_at_layer(phaseBlinkSprite[i], settings->d, 13);
     }
 
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
@@ -1289,17 +1329,27 @@ void DrawPhaseCheck(){
             exit = 1;
         }
 
-        for(i = 0; i < 5; i++)
+        for(i = 0; i < 5; i++){
             phaseSDSprite[i]->x = 24 + 56 * i + align;
+            phaseBlinkSprite[i]->x = 24 + 56 * i + align + 16;
+            phaseBlink(i, counter, blinking);
+        }
     }
 
     hide_or_show_display_layer_range(settings->d, 0, 3, 15);
 
     for(i = 0; i < 5; i++){
+        phaseBlinkSprite[i]->invisible = 1;
+        detach_sprite_from_display(phaseBlinkSprite[i]);
+        free(phaseBlinkSprite[i]);
+
         phaseSDSprite[i]->invisible = 1;
         detach_sprite_from_display(phaseSDSprite[i]);
         free(phaseSDSprite[i]);
     }
+
+    free(SDBlinkData[0]);
+    free(SDBlinkData[1]);
 
     phaseCheckSprite->invisible = 1;
     detach_sprite_from_display(phaseCheckSprite);

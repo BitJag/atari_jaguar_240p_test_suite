@@ -5,6 +5,8 @@
 ;test suite gfx
 gfx_data_packed  _fontMap,"./gfx/gfx_8bit/font.lz77"
 gfx_data_packed  _SD,"./gfx/gfx_16bit/SD.lz77"
+gfx_data_packed  _SDBlink1,"./gfx/gfx_16bit/SD_b1.lz77"
+gfx_data_packed  _SDBlink2,"./gfx/gfx_16bit/SD_b2.lz77"
 gfx_data_packed  _help,"./gfx/gfx_16bit/help.lz77"
 gfx_data_packed  _back,"./gfx/gfx_16bit/back.lz77"
 gfx_data_packed  _floatMenu,"./gfx/gfx_16bit/FloatMenu.lz77"
