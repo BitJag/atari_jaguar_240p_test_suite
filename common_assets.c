@@ -10,6 +10,7 @@ globalSettings *initGlobalSettings(){
     s->PALNTSC = (JERRYREGS->joy2 & 0x10)>>4; //PAL/NTSC check - PAL = 0, NTSC = 1
     s->PALOffset = (s->PALNTSC ? 0 : 24);
     s->fullWidth = 0;
+    s->interlaced = 0;
 
     
     s->j_state = malloc(sizeof(joypad_state));
@@ -369,5 +370,41 @@ SDBlink *freeSDBlink(SDBlink *b){
     free(b);
 
     return NULL;
+
+};
+
+// For 480i VP + 1 is the half lines per field, odd for interlaced.
+// rmvlib redraws its list when VC equals VDB, which only one field reaches.
+// Redraw when VC is below VDB + 2, the first line of either field.
+void setInterlaced(int interlaced){
+
+    op_branch_object ob3 = settings->d->h.ob3;
+
+    settings->interlaced = interlaced;
+
+    if(interlaced){
+        ob3.cc = O_BRGT;
+        ob3.ypos = a_vdb + 2;
+    }
+    else{
+        ob3.cc = O_BREQ;
+        ob3.ypos = (a_vdb + 1) & 0xfffe;
+    }
+
+    settings->d->h.ob3 = ob3;
+
+    if(settings->PALNTSC)
+        TOMREGS->vp = interlaced ? 524 : 523;
+    else
+        TOMREGS->vp = interlaced ? 624 : 623;
+
+};
+
+char *regionLabel(){
+
+    if(settings->PALNTSC)
+        return settings->interlaced ? "NTSC 320x480i" : "NTSC 320x240p";
+
+    return settings->interlaced ? "PAL 320x576i" : "PAL 320x288p";
 
 };

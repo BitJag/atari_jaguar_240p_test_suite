@@ -59,6 +59,7 @@ typedef struct {
     int PALNTSC;
     int PALOffset;
     int fullWidth;
+    int interlaced;
 
     joypad_state *j_state;
     long joy1;
@@ -106,6 +107,10 @@ int setLineYPos(int lineNumber);
 void hide_or_show_display_layer_range(display *d, int hideShow, int first, int last);
 
 void reset_position_of_display_layer_range(display *d, int first, int last);
+
+void setInterlaced(int interlaced);
+
+char *regionLabel();
 
 // SD blink
 extern uint8_t SDBlink1;

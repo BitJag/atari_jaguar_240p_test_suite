@@ -101,7 +101,7 @@ int main () {
     menuSDBlink = newSDBlink(SDSprite, 2);
     
     //PAL/NTSC check - PAL = 0, NTSC = 1
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
     
     show_display(settings->d); 
     
@@ -249,15 +249,25 @@ void drawWidthOption(int color){
 
 };
 
+void drawInterlacedOption(int color){
+
+    updateLine(settings, mainFont, lineTextBox[2], settings->interlaced ? "Scan: 480i" : "Scan: 240p", settings->lineXOffset, setLineYPos(1), color);
+
+};
+
 void drawOptionHelp(int item){
 
     if(item == 1){
-        updateLine(settings, mainFont, lineTextBox[3], "Game: what games use", settings->lineXOffset, setLineYPos(5), GREEN);
-        updateLine(settings, mainFont, lineTextBox[4], settings->PALNTSC ? "Full: all Jaguar outputs" : "Full: NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
+        updateLine(settings, mainFont, lineTextBox[4], "Game: what games use", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], settings->PALNTSC ? "Full: all Jaguar outputs" : "Full: NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+    else if(item == 2){
+        updateLine(settings, mainFont, lineTextBox[4], "480i: same picture in", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], settings->PALNTSC ? "both fields" : "NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
     }
     else{
-        updateLine(settings, mainFont, lineTextBox[3], " ", settings->lineXOffset, setLineYPos(5), GREEN);
-        updateLine(settings, mainFont, lineTextBox[4], " ", settings->lineXOffset, setLineYPos(6), GREEN);
+        updateLine(settings, mainFont, lineTextBox[4], " ", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], " ", settings->lineXOffset, setLineYPos(6), GREEN);
     }
 
 };
@@ -265,7 +275,7 @@ void drawOptionHelp(int item){
 void OptionsMenu(){
 
     int done = 0;
-    int lastMenuLine = 2; //1 - width, 2 - back
+    int lastMenuLine = 3; //1 - width, 2 - scan, 3 - back
     settings->menuState = 1;
 
     hide_display_layer(settings->d, 2);
@@ -277,11 +287,12 @@ void OptionsMenu(){
     resetAllLines();
 
     drawWidthOption(RED);
-    updateLine(settings, mainFont, lineTextBox[2], "Back", settings->lineXOffset, setLineYPos(2), WHITE);
+    drawInterlacedOption(WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "Back", settings->lineXOffset, setLineYPos(3), WHITE);
 
     drawOptionHelp(settings->menuState);
 
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
     show_display_layer(settings->d, 2);
 
@@ -341,6 +352,15 @@ void OptionsMenu(){
             }
         }
 
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 2){
+            settings->controllerLock = 1;
+            if(settings->PALNTSC){
+                setInterlaced(!settings->interlaced);
+                drawInterlacedOption(RED);
+                updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+            }
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0 && settings->menuState == lastMenuLine){
             settings->controllerLock = 1;
             done = 1;
@@ -393,7 +413,7 @@ void loadMainMenuLines(){
     updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[7], "Credits", settings->lineXOffset, setLineYPos(8), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
     
@@ -422,7 +442,7 @@ void loadColorMenuLines(){
 
     updateLine(settings, mainFont, lineTextBox[11], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(11), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
     show_display_layer(settings->d, 2);
 
@@ -604,7 +624,7 @@ void loadGeometryMenuLines(){
 
     updateLine(settings, mainFont, lineTextBox[5], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(5), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
     show_display_layer(settings->d, 2);
 
@@ -746,7 +766,7 @@ void loadPatternMenuLines(){
     updateLine(settings, mainFont, lineTextBox[4], "Options", settings->lineXOffset, setLineYPos(4), WHITE);
     updateLine(settings, mainFont, lineTextBox[5], "Back to Main Menu", settings->lineXOffset, setLineYPos(5), WHITE);
 
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
 
     show_display_layer(settings->d, 2);
 
@@ -897,7 +917,7 @@ void loadVideoMenuLines(){
     updateLine(settings, mainFont, lineTextBox[14], "Options", settings->lineXOffset, setLineYPos(14), WHITE);
     updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
@@ -1115,7 +1135,7 @@ void loadAudioMenuLines(){
     updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
@@ -1274,7 +1294,7 @@ void loadHardwareMenuLines(){
     updateLine(settings, mainFont, lineTextBox[8], "Options", settings->lineXOffset, setLineYPos(8), WHITE);
     updateLine(settings, mainFont, lineTextBox[9], "Back to Main Menu", settings->lineXOffset, setLineYPos(9), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC 320x240p" : "PAL 320x288p", 208, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
 
