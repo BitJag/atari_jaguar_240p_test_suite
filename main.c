@@ -5,6 +5,10 @@ int main () {
     int i = 0;
     int lastMenuLine = 7; //counting from zero
   
+#ifdef FORCE_PAL
+    forcePAL();
+#endif
+
     TOMREGS->vmode = RGB16|CSYNC|BGEN|PWIDTH4|VIDEN;
 
     init_interrupts();
@@ -237,15 +241,10 @@ int main () {
   
 };
 
-// Full width only in NTSC (PAL window has not been measured)
+// Full width: NTSC 351 measured on hardware, PAL 344 measured with forced PAL timing
 void drawWidthOption(int color){
 
-    if(!settings->PALNTSC){
-        updateLine(settings, mainFont, lineTextBox[1], "Width: Game 320", settings->lineXOffset, setLineYPos(0), color);
-    }
-    else{
-        updateLine(settings, mainFont, lineTextBox[1], settings->fullWidth ? "Width: Full 351" : "Width: Game 320", settings->lineXOffset, setLineYPos(0), color);
-    }
+    updateLine(settings, mainFont, lineTextBox[1], !settings->fullWidth ? "Width: Game 320" : settings->PALNTSC ? "Width: Full 351" : "Width: Full 344", settings->lineXOffset, setLineYPos(0), color);
 
 };
 
@@ -259,7 +258,7 @@ void drawOptionHelp(int item){
 
     if(item == 1){
         updateLine(settings, mainFont, lineTextBox[4], "Game: what games use", settings->lineXOffset, setLineYPos(5), GREEN);
-        updateLine(settings, mainFont, lineTextBox[5], settings->PALNTSC ? "Full: all Jaguar outputs" : "Full: NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], "Full: all Jaguar outputs", settings->lineXOffset, setLineYPos(6), GREEN);
     }
     else if(item == 2){
         updateLine(settings, mainFont, lineTextBox[4], "480i: same picture in", settings->lineXOffset, setLineYPos(5), GREEN);
@@ -346,10 +345,8 @@ void OptionsMenu(){
 
         if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 1){
             settings->controllerLock = 1;
-            if(settings->PALNTSC){
-                settings->fullWidth = !settings->fullWidth;
-                drawWidthOption(RED);
-            }
+            settings->fullWidth = !settings->fullWidth;
+            drawWidthOption(RED);
         }
 
         if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 2){

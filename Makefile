@@ -22,3 +22,7 @@ OTHEROBJS=
 RMVLIBS=display.o interrupt.o sound.o rmvlib.a fb2d.o lz77.o gpudriver.o
 
 include	Makefile.example
+
+# NTSC console with PAL timing, for scope captures. Composite keeps NTSC colour
+pal: CFLAGS += -DFORCE_PAL
+pal: clean all

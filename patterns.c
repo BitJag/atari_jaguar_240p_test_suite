@@ -592,6 +592,13 @@ void DrawCoorBleed(){
     
 };
 
+// Measured on the scope (NTSC console, PAL by forcing PAL timing):
+// NTSC: pixel 0.15034 us, pixel 0 at 12.32 us after sync, aspect 0.9231,
+//       columns 0-319 and rows 0-235 output (236-239 never)
+// PAL:  pixel 0.15044 us, pixel 0 at 12.74 us after sync, aspect 1.1095,
+//       columns 0-319 and rows 0-280 output (281-287 never)
+// Full width window: NTSC columns -19 to 331 (351), PAL -14 to 329 (344)
+// Red squares: NTSC 205 x 189 and 97 x 89, PAL 209 x 231 and 99 x 109 (+0.4%, +0.8%)
 void DrawMonoScope(){
     
     int exit = 0;
@@ -636,10 +643,7 @@ void DrawMonoScope(){
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
     
-    if(!settings->PALNTSC && !settings->monoscopeWarning){
-        settings->monoscopeWarning = 1;
-        DrawMessage("WARNING", "PAL has not been verified on hardware yet. The red squares use the pixel aspect expected from the PAL clock.");
-    }
+    palWarning();
     
     while(!exit){
         read_joypad_state(settings->j_state);
@@ -707,6 +711,11 @@ void DrawMonoScope(){
     
 };
 
+// The last rows are never output: NTSC shows rows 0-235, PAL rows 0-280.
+// The grids are drawn to those rows and centered, with shorter edge cells:
+// NTSC 6 + 14 cells + 6 rows, PAL 4 + 17 cells + 5 rows (blue center row).
+// The monoscopes do the same with shorter edge bands, red squares centered.
+// Pixel widths and aspect ratios are listed above DrawMonoScope()
 void DrawGrid(){
     
     int exit = 0;
@@ -1222,14 +1231,14 @@ void DrawOverscan(){
     int vertResolution = (settings->PALNTSC ? 240 : 288);
     // NTSC window (scope measured): columns -19 to 331, rows 0 to 235.
     // Rows 236-239 are never output to video.
+    // PAL window (forced PAL timing, scope measured): columns -14 to 329, rows 0 to 280.
+    // Rows 281-287 are never output to video.
     
     // Game width measures from the 320 picture, full width from the window edges.
-    
-    // PAL: not measured, game width only.
-    int fullWidth    = (settings->PALNTSC && settings->fullWidth);
-    int winLeft      = (fullWidth ? -19 : 0);            // first column measured
-    int winRight     = (fullWidth ? 331 : 319);          // last column measured
-    int visibleLines = (settings->PALNTSC ? 236 : 288);  // rows output
+    int fullWidth    = settings->fullWidth;
+    int winLeft      = (fullWidth ? (settings->PALNTSC ? -19 : -14) : 0);    // first column measured
+    int winRight     = (fullWidth ? (settings->PALNTSC ? 331 : 329) : 319);  // last column measured
+    int visibleLines = (settings->PALNTSC ? 236 : 281);  // rows output
     // Valid blitter width; the window crops the excess.
     int bufWidth     = (fullWidth ? 384 : 320);
     // Game width margin masks (NTSC margins are 19 and 12 pixels)
@@ -1308,9 +1317,11 @@ void DrawOverscan(){
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
     
-    if(settings->PALNTSC && !fullWidth && !settings->overscanNote){
+    palWarning();
+
+    if(!fullWidth && !settings->overscanNote){
         settings->overscanNote = 1;
-        DrawMessage("NOTE", "You can draw 31 more pixels horizontally by enabling Full width in Options.");
+        DrawMessage("NOTE", settings->PALNTSC ? "You can draw 31 more pixels horizontally by enabling Full width in Options." : "You can draw 24 more pixels horizontally by enabling Full width in Options.");
     }
     
     while(1){

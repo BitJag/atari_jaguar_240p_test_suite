@@ -61,7 +61,7 @@ typedef struct {
     int fullWidth;
     int interlaced;
     int overscanNote;
-    int monoscopeWarning;
+    int palWarned;
 
     joypad_state *j_state;
     long joy1;
@@ -114,7 +114,7 @@ void setInterlaced(int interlaced);
 
 char *regionLabel();
 
-// 24-bit RGB top byte unused, then blue, green, red. Blue has 7 bits.
+// 24-bit RGB: top byte unused, then blue, green, red. Blue has 7 bits.
 #define PIX24(r, g, b) (((uint32_t)(b) << 16) | ((uint32_t)(g) << 8) | (uint32_t)(r))
 
 void setRGB24(int on);
@@ -122,6 +122,13 @@ void setRGB24(int on);
 int textWidth(char *text);
 
 void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color);
+
+#ifdef FORCE_PAL
+// NTSC console with PAL timing for scope captures (make pal). Composite keeps NTSC colour
+void forcePAL();
+#endif
+
+void palWarning();
 
 // SD blink
 extern uint8_t SDBlink1;

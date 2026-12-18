@@ -1,5 +1,7 @@
 #include "./common_assets.h"
 
+void DrawMessage(char *title, char *text);
+
 globalSettings *initGlobalSettings(){
     
     int i = 0;
@@ -7,12 +9,16 @@ globalSettings *initGlobalSettings(){
     globalSettings *s = malloc(sizeof(globalSettings));
     
     s->d = NULL;
+#ifdef FORCE_PAL
+    s->PALNTSC = 0;
+#else
     s->PALNTSC = (JERRYREGS->joy2 & 0x10)>>4; //PAL/NTSC check - PAL = 0, NTSC = 1
+#endif
     s->PALOffset = (s->PALNTSC ? 0 : 24);
     s->fullWidth = 0;
     s->interlaced = 0;
     s->overscanNote = 0;
-    s->monoscopeWarning = 0;
+    s->palWarned = 0;
 
     
     s->j_state = malloc(sizeof(joypad_state));
@@ -422,7 +428,7 @@ char *regionLabel(){
 
 };
 
-// Only 32-bit objects display in 24-bit mode, and only those in 16-bit so we
+// Only 32-bit objects display in 24-bit mode, and only those in 16-bit:
 // hide them before calling, the second vsync lets the hidden list show first
 void setRGB24(int on){
 
@@ -443,7 +449,7 @@ int textWidth(char *text){
 
 };
 
-// Draws text into a 320 pixel wide 32-bit buffer using the main font
+// Draws text into a 320 pixel wide 32-bit buffer, with the glyphs of the main font
 void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color){
 
     int i = 0, j = 0;
@@ -453,7 +459,7 @@ void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color){
         int c = *text++ - 32;
         uint8_t *src = glyphs + mainFont->char_offsets[c];
 
-        for(j = 0; j < 8; j++)   
+        for(j = 0; j < 8; j++)
             for(i = 0; i < mainFont->char_widths[c]; i++)
                 if(src[j * 512 + i] && x + i >= 0 && x + i < 320)
                     buf[(y + j) * 320 + x + i] = color;
@@ -462,3 +468,55 @@ void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color){
     }
 
 };
+
+// PAL was measured on an NTSC console with forced PAL timing (make pal), using the
+// boot ROM's PAL timing and crt0's PAL window, as a PAL console does. Shown once
+// per session so PAL owners can report what they see
+void palWarning(){
+
+    if(settings->PALNTSC || settings->palWarned)
+        return;
+
+    settings->palWarned = 1;
+    DrawMessage("WARNING", "PAL was measured on an NTSC Jaguar running PAL timing, not on a PAL Jaguar. Please report how it looks on yours at:^  https://jagcorner.com/240p-test-suite");
+
+};
+
+#ifdef FORCE_PAL
+// Timing from the boot ROM's PAL table, the display window as crt0 sets it for PAL
+void forcePAL(){
+
+    uint16_t width = 1381, mid = 843, height = 287, vmid = 322;
+    uint16_t hdb = mid - width / 2 + 4;
+    uint16_t hde = (width / 2 - 1) | 0x400;
+
+    TOMREGS->hp = 850;
+    TOMREGS->hbb = 1711;
+    TOMREGS->hbe = 158;
+    TOMREGS->hs = 1749;
+    TOMREGS->hvs = 601;
+    TOMREGS->heq = 787;
+    TOMREGS->vp = 623;
+    TOMREGS->vee = 6;
+    TOMREGS->vbe = 34;
+    TOMREGS->vbb = 600;
+    TOMREGS->veb = 613;
+    TOMREGS->vs = 618;
+
+    // crt0's values live in RAM, its header only declares them const
+    *(uint16_t*)&a_hdb = hdb;
+    *(uint16_t*)&a_hde = hde;
+    *(uint16_t*)&a_vdb = vmid - height;
+    *(uint16_t*)&a_vde = vmid + height;
+    *(uint16_t*)&video_width = width;
+    *(uint16_t*)&video_height = height;
+    *(uint16_t*)&vblPerSec = 50;
+
+    TOMREGS->hdb1 = hdb;
+    TOMREGS->hdb2 = hdb;
+    TOMREGS->hde = hde;
+    TOMREGS->vdb = a_vdb;
+    TOMREGS->vde = a_vde;
+
+};
+#endif
