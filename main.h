@@ -20,6 +20,8 @@
 #include "patterns.h"
 #include "tests.h"
 #include "controller_test.h"
+#include "sysinfo.h"
+#include "mdfourier.h"
 
 extern uint8_t back;
 phrase *backData;
@@ -30,13 +32,23 @@ sprite *SDSprite;
 
 void loadMainMenuLines();
 
+void selectMenuLine(int item);
+
 void testPatternMenu();
+
+void loadPatternMenuLines();
+
+void ColorPatternMenu();
+
+void GeometryPatternMenu();
 
 void VideoTestsMenu();
 
 void AudioTestsMenu();
 
 void HardwareMenu();
+
+void OptionsMenu();
 
 void drawCredits();
 

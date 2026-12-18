@@ -5,6 +5,10 @@ int main () {
     int i = 0;
     int lastMenuLine = 7; //counting from zero
   
+#ifdef FORCE_PAL
+    forcePAL();
+#endif
+
     TOMREGS->vmode = RGB16|CSYNC|BGEN|PWIDTH4|VIDEN;
 
     init_interrupts();
@@ -96,9 +100,12 @@ int main () {
     lz77_unpack(gpu_addr, &SD, (uint8_t*)SDData);
     SDSprite = new_sprite(56, 101, 216, 71 + settings->PALOffset, DEPTH16, SDData);
     attach_sprite_to_display_at_layer(SDSprite, settings->d, 1);
+
+    loadSDBlinkData();
+    menuSDBlink = newSDBlink(SDSprite, 2);
     
     //PAL/NTSC check - PAL = 0, NTSC = 1
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
     
     show_display(settings->d); 
     
@@ -106,6 +113,7 @@ int main () {
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
 //         debugConsole->seek(debugConsole,0,SEEK_SET);
 //         fprintf(debugConsole,"%d",MODE_D);
@@ -153,6 +161,8 @@ int main () {
         }
         
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            int returnTo = settings->menuState;
+
             settings->controllerLock = 1;
         
             switch(settings->menuState){
@@ -201,13 +211,16 @@ int main () {
                     
                 //Options Menu
                 case 6:
-                    
+
+                    OptionsMenu();
+
                 break;
                     
                 //Credits
                 case 7:
 
                     SDSprite->invisible = 1;
+                    updateSDBlink(menuSDBlink);
                     drawCredits();
                     SDSprite->invisible = 0;
 
@@ -220,12 +233,163 @@ int main () {
             
             resetAllLines();
             loadMainMenuLines();
-            settings->menuState = 1;
+            selectMenuLine(returnTo);
         
         }
     
     }
   
+};
+
+// Full width: NTSC 351 measured on hardware, PAL 344 measured with forced PAL timing
+void drawWidthOption(int color){
+
+    updateLine(settings, mainFont, lineTextBox[1], !settings->fullWidth ? "Width: Game 320" : settings->PALNTSC ? "Width: Full 351" : "Width: Full 344", settings->lineXOffset, setLineYPos(0), color);
+
+};
+
+void drawInterlacedOption(int color){
+
+    updateLine(settings, mainFont, lineTextBox[2], settings->interlaced ? "Scan: 480i" : "Scan: 240p", settings->lineXOffset, setLineYPos(1), color);
+
+};
+
+void drawOptionHelp(int item){
+
+    if(item == 1){
+        updateLine(settings, mainFont, lineTextBox[4], "Game: what games use", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], "Full: all Jaguar outputs", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+    else if(item == 2){
+        updateLine(settings, mainFont, lineTextBox[4], "480i: same picture in", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], settings->PALNTSC ? "both fields" : "NTSC only for now", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+    else{
+        updateLine(settings, mainFont, lineTextBox[4], " ", settings->lineXOffset, setLineYPos(5), GREEN);
+        updateLine(settings, mainFont, lineTextBox[5], " ", settings->lineXOffset, setLineYPos(6), GREEN);
+    }
+
+};
+
+void OptionsMenu(){
+
+    int done = 0;
+    int lastMenuLine = 3; //1 - width, 2 - scan, 3 - back
+    settings->menuState = 1;
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+
+    settings->lineXOffset = 64;
+    settings->lineYOffset = 88 + settings->PALOffset;
+
+    resetAllLines();
+
+    drawWidthOption(RED);
+    drawInterlacedOption(WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "Back", settings->lineXOffset, setLineYPos(3), WHITE);
+
+    drawOptionHelp(settings->menuState);
+
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+
+    show_display_layer(settings->d, 2);
+
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        updateSDBlink(menuSDBlink);
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 5;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+            else{
+                settings->menuState = 1;
+            }
+
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            drawOptionHelp(settings->menuState);
+        }
+
+        if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+            else{
+                settings->menuState = lastMenuLine;
+            }
+
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            drawOptionHelp(settings->menuState);
+        }
+
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 1){
+            settings->controllerLock = 1;
+            settings->fullWidth = !settings->fullWidth;
+            drawWidthOption(RED);
+        }
+
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0 && settings->menuState == 2){
+            settings->controllerLock = 1;
+            if(settings->PALNTSC){
+                setInterlaced(!settings->interlaced);
+                drawInterlacedOption(RED);
+                updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0 && settings->menuState == lastMenuLine){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+    }
+
+};
+
+void selectMenuLine(int item){
+
+    settings->menuState = item;
+    settings->menuStateOld = item;
+    updateLine(settings, mainFont, lineTextBox[1], '\0', 999999, 999999, WHITE);
+    updateLine(settings, mainFont, lineTextBox[item], '\0', 999999, 999999, RED);
+
+};
+
+// Opens a screen from a submenu and comes back to it, with the same item selected.
+void openScreenFrom(void (*screen)(void), void (*reloadLines)(void)){
+
+    int returnTo = settings->menuState;
+
+    hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+    screen();
+    reloadLines();
+    selectMenuLine(returnTo);
+
 };
 
 void loadMainMenuLines(){
@@ -243,54 +407,59 @@ void loadMainMenuLines(){
     updateLine(settings, mainFont, lineTextBox[4], "Hardware Tools", settings->lineXOffset, setLineYPos(3), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[5], "Help", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[6], "(X)Options", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
     updateLine(settings, mainFont, lineTextBox[7], "Credits", settings->lineXOffset, setLineYPos(8), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
     
 };
 
-void testPatternMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 15; //counting from zero
-    settings->menuState = 1;
-    
+void loadColorMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
-    
+
     settings->lineXOffset = 38;
-    settings->lineYOffset = 52 + settings->PALOffset;
-    
+    settings->lineYOffset = 62 + settings->PALOffset;
+
     resetAllLines();
-        
+
     updateLine(settings, mainFont, lineTextBox[1], "Pluge", settings->lineXOffset, setLineYPos(0), RED);
     updateLine(settings, mainFont, lineTextBox[2], "Color Bars", settings->lineXOffset, setLineYPos(1), WHITE);
     updateLine(settings, mainFont, lineTextBox[3], "EBU Color Bars", settings->lineXOffset, setLineYPos(2), WHITE);
     updateLine(settings, mainFont, lineTextBox[4], "SMPTE Color Bars", settings->lineXOffset, setLineYPos(3), WHITE);
     updateLine(settings, mainFont, lineTextBox[5], "Referenced Color Bars", settings->lineXOffset, setLineYPos(4), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Color Bleed Check", settings->lineXOffset, setLineYPos(5), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "Monoscope", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[8], "Grid", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[9], "Gray Ramp", settings->lineXOffset, setLineYPos(8), WHITE);
-    updateLine(settings, mainFont, lineTextBox[10], "White & RGB Screens", settings->lineXOffset, setLineYPos(9), WHITE);
-    updateLine(settings, mainFont, lineTextBox[11], "100 IRE", settings->lineXOffset, setLineYPos(10), WHITE);
-    updateLine(settings, mainFont, lineTextBox[12], "Sharpness", settings->lineXOffset, setLineYPos(11), WHITE);
-    updateLine(settings, mainFont, lineTextBox[13], "Overscan", settings->lineXOffset, setLineYPos(12), WHITE);
-    updateLine(settings, mainFont, lineTextBox[14], "Convergence", settings->lineXOffset, setLineYPos(13), WHITE);
-    
-    updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
-    
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
-       
+    updateLine(settings, mainFont, lineTextBox[7], "Gray Ramp", settings->lineXOffset, setLineYPos(6), WHITE);
+    updateLine(settings, mainFont, lineTextBox[8], "White & RGB Screens", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "100 IRE", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[10], "Sharpness", settings->lineXOffset, setLineYPos(9), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[11], "Help", settings->lineXOffset, setLineYPos(11), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Options", settings->lineXOffset, setLineYPos(12), WHITE);
+    updateLine(settings, mainFont, lineTextBox[13], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(13), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+
     show_display_layer(settings->d, 2);
+
+};
+
+void ColorPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 13; //counting from zero
+    settings->menuState = 1;
+    
+    loadColorMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -336,6 +505,12 @@ void testPatternMenu(){
             
 		}
 		
+        // Option: back to the previous menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -354,7 +529,7 @@ void testPatternMenu(){
                 
                 //DrawColorBars
                 case 2:
-                
+                    
                     DrawColorBars();
                     
                 break;
@@ -365,84 +540,70 @@ void testPatternMenu(){
                     DrawEBU();
                     
                 break;
-                    
+                
                 //DrawSMPTE
                 case 4:
                     
                     DrawSMPTE();
                     
                 break;
-                    
+                
                 //Draw601ColorBars
-                case 5:  
+                case 5:
                     
                     Draw601ColorBars();
                     
                 break;
-                    
+                
                 //DrawCoorBleed
                 case 6:
                     
                     DrawCoorBleed();
                     
                 break;
-                    
-                //DrawMonoScope
+                
                 case 7:
-                    
-                    DrawMonoScope();
-                    
-                break;
-                    
-                //DrawGrid
-                case 8:
-                    
-                    DrawGrid();
-                    
-                break;
-                    
-                //DrawGreyRamp
-                case 9:
                     
                     DrawGreyRamp();
                     
                 break;
+                
+                case 8:
                     
-                //DrawWhiteScreen
-                case 10:
                     DrawWhiteScreen();
-                break;
                     
-                //Draw100IRE
-                case 11:
+                break;
+                
+                case 9:
                     
                     Draw100IRE();
                     
                 break;
-                    
-                //DrawSharpness
-                case 12:
+                
+                case 10:
                     
                     DrawSharpness();
                     
                 break;
-                    
-                //DrawOverscan
+                
+                case 11:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+
+                break;
+
+                case 12:
+
+                    openScreenFrom(OptionsMenu, loadColorMenuLines);
+
+                break;
+
                 case 13:
-                    
-                    DrawOverscan();
-                    
-                break;
-                    
-                //DrawConvergence
-                case 14:
-                    
-                    DrawConvergence();
-                    
-                break;
-                    
-                //return to main menu
-                case 15:
                     
                     done = 1;
                     
@@ -461,43 +622,45 @@ void testPatternMenu(){
     
 };
 
-void VideoTestsMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 13; //counting from zero
-    settings->menuState = 1;
-    
+
+void loadGeometryMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
-    
+
     settings->lineXOffset = 38;
-    settings->lineYOffset = 60 + settings->PALOffset;
-    
+    settings->lineYOffset = 89 + settings->PALOffset;
+
     resetAllLines();
-        
-    updateLine(settings, mainFont, lineTextBox[1], "Drop Shadow Test", settings->lineXOffset, setLineYPos(0), RED);
-    updateLine(settings, mainFont, lineTextBox[2], "Striped Sprite Test", settings->lineXOffset, setLineYPos(1), WHITE);
-    updateLine(settings, mainFont, lineTextBox[3], "Lag Test", settings->lineXOffset, setLineYPos(2), WHITE);
-    updateLine(settings, mainFont, lineTextBox[4], "Timing & Reflex Test", settings->lineXOffset, setLineYPos(3), WHITE);
-    updateLine(settings, mainFont, lineTextBox[5], "Scroll Test", settings->lineXOffset, setLineYPos(4), WHITE);
-    updateLine(settings, mainFont, lineTextBox[6], "Grid Scroll Test", settings->lineXOffset, setLineYPos(5), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "Horiz/Vert Stripes", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[8], "Checkerboard", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[9], "Backlit Zone Test", settings->lineXOffset, setLineYPos(8), WHITE);
-    updateLine(settings, mainFont, lineTextBox[10], "(x)Alternate 240p/480i", settings->lineXOffset, setLineYPos(9), WHITE);
-    
-    updateLine(settings, mainFont, lineTextBox[11], "Help", settings->lineXOffset, setLineYPos(11), WHITE);
-    updateLine(settings, mainFont, lineTextBox[12], "(x)Options", settings->lineXOffset, setLineYPos(12), WHITE);
-    updateLine(settings, mainFont, lineTextBox[13], "Back to Main Menu", settings->lineXOffset, setLineYPos(13), WHITE);
-    
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
-       
+
+    updateLine(settings, mainFont, lineTextBox[1], "Monoscope", settings->lineXOffset, setLineYPos(0), RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Grid", settings->lineXOffset, setLineYPos(1), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "Overscan", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[4], "Convergence", settings->lineXOffset, setLineYPos(3), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[5], "Help", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Options", settings->lineXOffset, setLineYPos(6), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Back to Patterns Menu", settings->lineXOffset, setLineYPos(7), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+
     show_display_layer(settings->d, 2);
+
+};
+
+void GeometryPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 7; //counting from zero
+    settings->menuState = 1;
+    
+    loadGeometryMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -543,6 +706,329 @@ void VideoTestsMenu(){
             
 		}
 		
+        // Option: back to the previous menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            
+            if(settings->menuState != lastMenuLine){
+                hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+            }
+        
+            switch(settings->menuState){
+                    
+                case 1:
+                    
+                    DrawMonoScope();
+                    
+                break;
+                
+                case 2:
+                    
+                    DrawGrid();
+                    
+                break;
+                
+                //DrawOverscan
+                case 3:
+                    
+                    DrawOverscan();
+                    
+                break;
+                
+                //DrawConvergence
+                case 4:
+                    
+                    DrawConvergence();
+                    
+                break;
+                
+                case 5:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+
+                break;
+
+                case 6:
+
+                    openScreenFrom(OptionsMenu, loadGeometryMenuLines);
+
+                break;
+
+                case 7:
+                    
+                    done = 1;
+                    
+                break;
+                
+                default:
+                    TOMREGS->bg = 0x000F;
+                
+            }
+        
+        }
+        
+        hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+        
+    }
+    
+};
+
+
+void loadPatternMenuLines(){
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+
+    settings->lineXOffset = 38;
+    settings->lineYOffset = 94 + settings->PALOffset;
+
+    resetAllLines();
+
+    updateLine(settings, mainFont, lineTextBox[1], "Color & Black Levels", settings->lineXOffset, setLineYPos(0), RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Geometry", settings->lineXOffset, setLineYPos(1), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "HCFR Patterns", settings->lineXOffset, setLineYPos(2), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[4], "Help", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
+
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+
+    show_display_layer(settings->d, 2);
+
+};
+
+void testPatternMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 6; //counting from zero
+    settings->menuState = 1;
+    
+    loadPatternMenuLines();
+        
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        updateSDBlink(menuSDBlink);
+        
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 2;
+            }
+        }
+        
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+			else{
+				settings->menuState = 1;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+
+		if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+			else{
+				settings->menuState = lastMenuLine;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+		
+        // Option: back to the previous menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            
+            switch(settings->menuState){
+                    
+                case 1:
+                    
+                    openScreenFrom(ColorPatternMenu, loadPatternMenuLines);
+                    
+                break;
+                
+                case 2:
+                    
+                    openScreenFrom(GeometryPatternMenu, loadPatternMenuLines);
+                    
+                break;
+
+                case 3:
+
+                    openScreenFrom(DrawHCFR, loadPatternMenuLines);
+
+                break;
+                    
+                case 4:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
+                    
+                break;
+                    
+                case 5:
+                    
+                    openScreenFrom(OptionsMenu, loadPatternMenuLines);
+                    
+                break;
+                    
+                //return to main menu
+                case 6:
+                    
+                    done = 1;
+                    
+                break;
+                
+                default:
+                    TOMREGS->bg = 0x000F;
+                
+            }
+        
+        }
+        
+        hide_or_show_display_layer_range(settings->d, 1, 0, 2);
+        
+    }
+    
+};
+
+void loadVideoMenuLines(){
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+    
+    settings->lineXOffset = 38;
+    settings->lineYOffset = 53 + settings->PALOffset;
+    
+    resetAllLines();
+        
+    updateLine(settings, mainFont, lineTextBox[1], "Drop Shadow Test", settings->lineXOffset, setLineYPos(0), RED);
+    updateLine(settings, mainFont, lineTextBox[2], "Striped Sprite Test", settings->lineXOffset, setLineYPos(1), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "Lag Test", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[4], "Timing & Reflex Test", settings->lineXOffset, setLineYPos(3), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Scroll Test", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "Grid Scroll Test", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Horiz/Vert Stripes", settings->lineXOffset, setLineYPos(6), WHITE);
+    updateLine(settings, mainFont, lineTextBox[8], "Checkerboard", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "Phase Check", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[10], "Backlit Zone Test", settings->lineXOffset, setLineYPos(9), WHITE);	
+    updateLine(settings, mainFont, lineTextBox[11], "Alternate 240p/480i", settings->lineXOffset, setLineYPos(10), WHITE);
+    updateLine(settings, mainFont, lineTextBox[12], "Disappearing Logo", settings->lineXOffset, setLineYPos(11), WHITE);
+    
+    updateLine(settings, mainFont, lineTextBox[13], "Help", settings->lineXOffset, setLineYPos(13), WHITE);
+    updateLine(settings, mainFont, lineTextBox[14], "Options", settings->lineXOffset, setLineYPos(14), WHITE);
+    updateLine(settings, mainFont, lineTextBox[15], "Back to Main Menu", settings->lineXOffset, setLineYPos(15), WHITE);
+    
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
+       
+    show_display_layer(settings->d, 2);
+
+};
+
+void VideoTestsMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 15; //counting from zero
+    settings->menuState = 1;
+    
+    loadVideoMenuLines();
+        
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        updateSDBlink(menuSDBlink);
+        
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+            settings->scrollLock = 12;
+        }
+        else if(settings->scrollLock > 0){
+            settings->scrollLock--;
+            if(settings->scrollLock == 0){
+                settings->controllerLock = 0;
+                settings->scrollLock = 2;
+            }
+        }
+        
+        if((settings->joy1 & JOYPAD_DOWN) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState + 1) < lastMenuLine+1){
+                settings->menuState++;
+            }
+			else{
+				settings->menuState = 1;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+
+		if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            settings->menuStateOld = settings->menuState;
+            if((settings->menuState - 1) > 0){
+                settings->menuState--;
+            }
+			else{
+				settings->menuState = lastMenuLine;
+            }
+            
+            //visually update menu
+            updateLine(settings, mainFont, lineTextBox[settings->menuStateOld], '\0', 999999, 999999, WHITE);
+            updateLine(settings, mainFont, lineTextBox[settings->menuState], '\0', 999999, 999999, RED);
+            
+		}
+		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -608,20 +1094,36 @@ void VideoTestsMenu(){
                     
                 break;
                     
-                //LEDZoneTest
+                //DrawPhaseCheck
                 case 9:
+                    
+                    DrawPhaseCheck();
+                    
+                break;
+                    
+                //LEDZoneTest
+                case 10:
                     
                     LEDZoneTest();
                     
                 break;
                     
                 //Alternate240p480i
-                case 10:
+                case 11:
+                    
+                    Alternate240p480i();
+                    
+                break;
+                    
+                //DrawDisappear
+                case 12:
+                    
+                    DrawDisappear();
                     
                 break;
                     
                 //DrawHelp
-                case 11:
+                case 13:
 
                     hide_or_show_display_layer_range(settings->d, 0, 0, 15);
                     hide_or_show_display_layer_range(settings->d, 1, 14, 14);
@@ -633,12 +1135,14 @@ void VideoTestsMenu(){
                 break;
                     
                 //OptionsMenu
-                case 12:
+                case 14:
+                    
+                    openScreenFrom(OptionsMenu, loadVideoMenuLines);
                     
                 break;
                     
                 //return to main menu
-                case 13:
+                case 15:
                     
                     done = 1;
                     
@@ -657,12 +1161,8 @@ void VideoTestsMenu(){
     
 };
 
-void AudioTestsMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 6; //counting from zero
-    settings->menuState = 1;
-    
+void loadAudioMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
     
@@ -673,20 +1173,31 @@ void AudioTestsMenu(){
         
     updateLine(settings, mainFont, lineTextBox[1], "Sound Test", settings->lineXOffset, setLineYPos(0), RED);
     updateLine(settings, mainFont, lineTextBox[2], "Audio Sync Test", settings->lineXOffset, setLineYPos(1), WHITE);
-    updateLine(settings, mainFont, lineTextBox[3], "(x)MDFourier", settings->lineXOffset, setLineYPos(2), WHITE);
+    updateLine(settings, mainFont, lineTextBox[3], "MDFourier", settings->lineXOffset, setLineYPos(2), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[4], "Help", settings->lineXOffset, setLineYPos(4), WHITE);
-    updateLine(settings, mainFont, lineTextBox[5], "(x)Options", settings->lineXOffset, setLineYPos(5), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "Options", settings->lineXOffset, setLineYPos(5), WHITE);
     updateLine(settings, mainFont, lineTextBox[6], "Back to Main Menu", settings->lineXOffset, setLineYPos(6), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
+
+};
+
+void AudioTestsMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 6; //counting from zero
+    settings->menuState = 1;
+    
+    loadAudioMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -732,6 +1243,12 @@ void AudioTestsMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -757,7 +1274,9 @@ void AudioTestsMenu(){
                     
                 //MDFourier
                 case 3:
-                    
+
+                    openScreenFrom(MDFourier, loadAudioMenuLines);
+
                 break;
                     
                 //DrawHelp
@@ -774,6 +1293,8 @@ void AudioTestsMenu(){
                     
                 //OptionsMenu
                 case 5:
+                    
+                    openScreenFrom(OptionsMenu, loadAudioMenuLines);
                     
                 break;
                     
@@ -796,12 +1317,8 @@ void AudioTestsMenu(){
     
 };
 
-void HardwareMenu(){
-    
-    int done = 0;
-    int lastMenuLine = 8; //counting from zero
-    settings->menuState = 1;
-    
+void loadHardwareMenuLines(){
+
     hide_display_layer(settings->d, 2);
     vsync();
     
@@ -814,20 +1331,34 @@ void HardwareMenu(){
     updateLine(settings, mainFont, lineTextBox[2], "GPU Memory Viewer", settings->lineXOffset, setLineYPos(1), WHITE);
     updateLine(settings, mainFont, lineTextBox[3], "DSP Memory Viewer", settings->lineXOffset, setLineYPos(2), WHITE);
     updateLine(settings, mainFont, lineTextBox[4], "DRAM Memory Viewer", settings->lineXOffset, setLineYPos(3), WHITE);
-    updateLine(settings, mainFont, lineTextBox[5], "(x)Jaguar CD Tests", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[5], "System ROMs", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "DSP RAM Test", settings->lineXOffset, setLineYPos(5), WHITE);
+    // TODO: Jaguar CD Tests
+    // updateLine(settings, mainFont, lineTextBox[7], "Jaguar CD Tests", settings->lineXOffset, setLineYPos(6), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[6], "(x)Help", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "(x)Options", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[8], "Back to Main Menu", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Help", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[8], "Options", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "Back to Main Menu", settings->lineXOffset, setLineYPos(9), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[0], settings->PALNTSC ? "NTSC VDP 320x240p" : "PAL VDP 320x288p", 184, 200 + settings->PALOffset, WHITE);
+    updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
     show_display_layer(settings->d, 2);
+
+};
+
+void HardwareMenu(){
+    
+    int done = 0;
+    int lastMenuLine = 9; //counting from zero
+    settings->menuState = 1;
+    
+    loadHardwareMenuLines();
         
     while(!done){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
+        updateSDBlink(menuSDBlink);
         
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
@@ -873,6 +1404,12 @@ void HardwareMenu(){
             
 		}
 		
+        // Option: back to the main menu
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             
@@ -910,18 +1447,37 @@ void HardwareMenu(){
                 break;
                     
                 case 5:
-                    
+
+                    openScreenFrom(ROMInfo, loadHardwareMenuLines);
+
                 break;
-                    
+
                 case 6:
-                    
+
+                    openScreenFrom(DSPRAMCheck, loadHardwareMenuLines);
+
                 break;
                     
+                // TODO: Jaguar CD Tests
+
                 case 7:
+
+                    hide_or_show_display_layer_range(settings->d, 0, 0, 15);
+                    hide_or_show_display_layer_range(settings->d, 1, 14, 14);
+                    settings->controllerLock = 1;
+                    DrawHelp(HELP_GENERAL);
+                    hide_or_show_display_layer_range(settings->d, 0, 14, 14);
+                    hide_or_show_display_layer_range(settings->d, 1, 0, 15);
                     
                 break;
                     
                 case 8:
+                    
+                    openScreenFrom(OptionsMenu, loadHardwareMenuLines);
+                    
+                break;
+                    
+                case 9:
                     
                     done = 1;
                     
@@ -969,8 +1525,8 @@ void drawCredits(){
                 case 0:
 
                     updateLine(settings, mainFont, lineTextBox[1], "Code:", settings->lineXOffset, setLineYPos(0), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[2], " Artemio Urbina @Artemio", settings->lineXOffset, setLineYPos(1), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[3], " William Thorup @BitJag", settings->lineXOffset, setLineYPos(2), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[2], " William Thorup @BitJag", settings->lineXOffset, setLineYPos(1), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[3], " Artemio Urbina @Artemio", settings->lineXOffset, setLineYPos(2), WHITE);
                     updateLine(settings, mainFont, lineTextBox[4], "Patterns:", settings->lineXOffset, setLineYPos(3), GREEN);
                     updateLine(settings, mainFont, lineTextBox[5], " Artemio Urbina", settings->lineXOffset, setLineYPos(4), WHITE);
                     updateLine(settings, mainFont, lineTextBox[6], "SDK:", settings->lineXOffset, setLineYPos(5), GREEN);
@@ -979,12 +1535,12 @@ void drawCredits(){
                     updateLine(settings, mainFont, lineTextBox[9], " Keith Raney", settings->lineXOffset, setLineYPos(8), WHITE);
                     updateLine(settings, mainFont, lineTextBox[10], "Donna Art:", settings->lineXOffset, setLineYPos(9), GREEN);
                     updateLine(settings, mainFont, lineTextBox[11], " Jose Salot @pepe_salot", settings->lineXOffset, setLineYPos(10), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[12], "Menu Art:", settings->lineXOffset, setLineYPos(11), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[13], " Asher", settings->lineXOffset, setLineYPos(12), WHITE);
-                    updateLine(settings, mainFont, lineTextBox[14], "Advisor:", settings->lineXOffset, setLineYPos(13), GREEN);
-                    updateLine(settings, mainFont, lineTextBox[15], "  ()  ", settings->lineXOffset, setLineYPos(14), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[12], "Menu Art:", settings->lineXOffset + 150, setLineYPos(9), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[13], " Asher", settings->lineXOffset + 150, setLineYPos(10), WHITE);
+                    updateLine(settings, mainFont, lineTextBox[14], "Hardware borrowed from:", settings->lineXOffset, setLineYPos(11), GREEN);
+                    updateLine(settings, mainFont, lineTextBox[15], " El Diablo (Jorge Velazquez)", settings->lineXOffset, setLineYPos(12), WHITE);
 
-                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.5.1 - 11/01/2022", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
+                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.8.0 - 12/18/2026", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
 
                     updateLine(settings, mainFont, lineTextBox[17], "Option - Return To Main Menu", settings->lineXOffset, setLineYPos(16) + 4, WHITE);
                 break;

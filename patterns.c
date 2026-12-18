@@ -1,4 +1,5 @@
-#include "./patterns.h"
+#include "patterns.h"
+#include "hcfr.h"
 
 void DrawPluge(){
     
@@ -44,9 +45,105 @@ void DrawPluge(){
     
 };
 
+// Color Bars in 24-bit mode, built at runtime from the 16-bit image: its labels are
+// converted once and the bars of each band are redrawn per mode.
+// The 16-bit bars stay in the middle, Left goes to Low (codes 1-31) and Right to
+// High (225-255), 0.38 IRE per code. A 24-bit copy of the regular bars would show
+// the same levels, so there is none.
+// Blue ignores its lowest bit, so in Low and High its bars show in pairs.
+// C shows the regular bars over the Neo Geo grid, without labels: 32 bars from
+// x 32, codes 0-31.
+#define BARS_LOW        0
+#define BARS_REGULAR    1
+#define BARS_HIGH       2
+#define BARS_X          53
+#define BARS_GRID_X     32
+
+static char * const barsLabels[3] = {"24-bit Low 1-31", "", "24-bit High 225-255"};
+static const int barsTop[4] = {40, 80, 120, 160};
+static const uint32_t barsMask[4] = {0x0000FF, 0x00FF00, 0xFF0000, 0xFFFFFF};
+
+uint32_t rgb16to24(uint16_t c){
+
+    uint32_t r = (c >> 11) & 0x1F;
+    uint32_t b = (c >> 6) & 0x1F;
+    uint32_t g = c & 0x3F;
+
+    return PIX24((r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2));
+
+};
+
+void convertBarsLabels(uint16_t *src, uint32_t *p){
+
+    int x = 0, y = 0;
+
+    for(y = 32; y != 192; y++){
+        for(x = 0; x != (y < 40 ? 320 : 61); x++)
+            p[y * 320 + x] = rgb16to24(src[y * 320 + x]);
+    }
+
+};
+
+void drawBarsGrid16(uint16_t *p){
+
+    int band = 0, k = 0, x = 0, y = 0;
+    uint16_t value = 0;
+    uint16_t *line = NULL;
+
+    for(band = 0; band != 4; band++){
+        line = p + barsTop[band] * 320;
+        for(k = 0; k != 32; k++){
+            if(band == 0)
+                value = k << 11;
+            else if(band == 1)
+                value = (k * 63 + 15) / 31;
+            else if(band == 2)
+                value = k << 6;
+            else
+                value = (k << 11) | (k << 6) | ((k * 63 + 15) / 31);
+            for(x = BARS_GRID_X + k * 8; x != BARS_GRID_X + 8 + k * 8; x++)
+                line[x] = value;
+        }
+        for(y = 1; y != 32; y++)
+            blitmove(line + BARS_GRID_X, line + y * 320 + BARS_GRID_X, 256 * 2);
+    }
+
+};
+
+void drawColorBars24(uint32_t *p, int mode){
+
+    int band = 0, k = 0, x = 0, y = 0;
+    uint32_t value = 0;
+    uint32_t *line = NULL;
+
+    for(band = 0; band != 4; band++){
+        line = p + barsTop[band] * 320;
+        for(k = 1; k != 32; k++){
+            value = (mode == BARS_LOW ? k : 224 + k);
+            value = PIX24(value, value, value) & barsMask[band];
+            for(x = BARS_X + k * 8; x != BARS_X + 8 + k * 8; x++)
+                line[x] = value;
+        }
+        for(y = 1; y != 32; y++)
+            blitmove(line + BARS_X + 8, line + y * 320 + BARS_X + 8, 248 * 4);
+    }
+
+    blitset(p + 204 * 320, 0, 320 * 10 * 4);
+    drawText24(p, (320 - textWidth(barsLabels[mode])) / 2, 205, barsLabels[mode], PIX24(127, 127, 127));
+
+};
+
 void DrawColorBars(){
     
+    int mode = BARS_REGULAR;
+    int newMode = BARS_REGULAR;
+    int grid = 0;
     int exit = 0;
+    phrase *barsGridData = NULL;
+    sprite *barsGridSprite = NULL;
+    screen *barsScreen = NULL;
+    sprite *barsSprite = NULL;
+    uint32_t *p = NULL;
     
     settings->fadeToColor = 0x0000;
     
@@ -55,7 +152,29 @@ void DrawColorBars(){
     colorSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH16, colorData);
     colorSprite->trans = 0;
     attach_sprite_to_display_at_layer(colorSprite, settings->d, 13);
+
+    barsGridData = malloc(sizeof(uint8_t) * ((320 * 240) * 2) );
+    lz77_unpack(gpu_addr, &colorgrid, (uint8_t*)barsGridData);
+    drawBarsGrid16((uint16_t*)barsGridData);
+    barsGridSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH16, barsGridData);
+    barsGridSprite->trans = 0;
+    barsGridSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(barsGridSprite, settings->d, 13);
+
+    barsScreen = new_screen();
+    alloc_simple_screen(DEPTH32, 320, 240, barsScreen);
+    p = (uint32_t*)barsScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+    convertBarsLabels((uint16_t*)colorData, p);
+
+    barsSprite = sprite_of_screen(RGB24_X, settings->PALOffset, barsScreen);
+    barsSprite->trans = 0;
+    barsSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(barsSprite, settings->d, 13);
     
+    // The menu layers stay hidden so nothing shows between 16 and 24-bit
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 0, 0, 2);
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
     
     while(!exit){
@@ -69,7 +188,51 @@ void DrawColorBars(){
 
         if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
+            if(mode != BARS_REGULAR){
+                barsSprite->invisible = 1;
+                setRGB24(0);
+                colorSprite->invisible = grid;
+                barsGridSprite->invisible = !grid;
+            }
             DrawHelp(HELP_BARS);
+            if(mode != BARS_REGULAR){
+                colorSprite->invisible = 1;
+                barsGridSprite->invisible = 1;
+                setRGB24(1);
+                barsSprite->invisible = 0;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_C) && mode == BARS_REGULAR && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            grid = !grid;
+            colorSprite->invisible = grid;
+            barsGridSprite->invisible = !grid;
+        }
+
+        if((settings->joy1 & (JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(settings->joy1 & JOYPAD_RIGHT)
+                newMode = (mode < BARS_HIGH ? mode + 1 : mode);
+            else
+                newMode = (mode > BARS_LOW ? mode - 1 : mode);
+
+            if(newMode != mode && newMode != BARS_REGULAR){
+                drawColorBars24(p, newMode);
+                if(mode == BARS_REGULAR){
+                    colorSprite->invisible = 1;
+                    barsGridSprite->invisible = 1;
+                    setRGB24(1);
+                    barsSprite->invisible = 0;
+                }
+            }
+            else if(newMode != mode){
+                barsSprite->invisible = 1;
+                setRGB24(0);
+                colorSprite->invisible = grid;
+                barsGridSprite->invisible = !grid;
+            }
+            mode = newMode;
         }
         
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
@@ -78,123 +241,136 @@ void DrawColorBars(){
         }
         
     }
+
+    if(mode != BARS_REGULAR){
+        barsSprite->invisible = 1;
+        setRGB24(0);
+    }
     
     hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+    hide_or_show_display_layer_range(settings->d, 1, 0, 2);
     
     colorSprite->invisible = 1;
     detach_sprite_from_display(colorSprite);
     free(colorSprite);
     free(colorData);
+
+    barsGridSprite->invisible = 1;
+    detach_sprite_from_display(barsGridSprite);
+    free(barsGridSprite);
+    free(barsGridData);
+
+    detach_sprite_from_display(barsSprite);
+    free(barsSprite);
+    free(barsScreen->data);
+    free(barsScreen);
     
 };
 
+// 100 IRE in 24-bit mode: neutral grey in steps of 10 IRE, as on Neo Geo.
+// Codes from the scope captures: 128 gives 48.6 IRE and 255 gives 97.0, 0.38 IRE
+// per code, so every step is within 0.2 IRE. 255 is the highest the console outputs.
+static const int ireCodes[11] = {0, 26, 53, 79, 105, 132, 158, 184, 211, 237, 255};
+static char * const ireLabels[11] = {"IRE 0", "IRE 10", "IRE 20", "IRE 30", "IRE 40", "IRE 50", "IRE 60", "IRE 70", "IRE 80", "IRE 90", "IRE 97"};
+
+// Window of 160 x 112 in the center, one line by the CPU and the blitter for the rest
+void drawIREWindow(uint32_t *p, int selection){
+
+    int x = 0;
+    uint32_t *line = p + 64 * 320;
+    uint32_t c = PIX24(ireCodes[selection], ireCodes[selection], ireCodes[selection]);
+
+    for(x = 80; x != 240; x++)
+        line[x] = c;
+    for(x = 1; x != 112; x++)
+        blitmove(line, line + x * 320, 320 * 4);
+
+    blitset(p + 199 * 320, 0, 320 * 10 * 4);
+    drawText24(p, 256, 200, ireLabels[selection], PIX24(255, 255, 255));
+
+};
+
 void Draw100IRE(){
-    
-    int i = 0;
-    int selection = 6;
-    int selectionOld = 5;
+
+    int selection = 10;
     int displayDelay = 45;
-    int ireValues[7] = {8, 16, 26, 34, 42, 52, 60}; //Converted from a 0-100 to a 0-64 scale
     int redraw = 1;
-    
+    int exit = 0;
+    uint32_t *p = NULL;
+
     settings->fadeToColor = 0x0000;
-    
+
     ireScreen = new_screen();
-    alloc_simple_screen(DEPTH8, 160, 112, ireScreen);
-    uint16_t *dataPtr = (uint16_t*)ireScreen->data;
-    for(i = 0; i != 8960; i++){ 
-        *dataPtr++ = 0x0606;
-    }
-    TOMREGS->clut1[6] = ((ireValues[selection]/2)<<11)|((ireValues[selection]/2)<<6)|(ireValues[selection]);
-    ireSprite = sprite_of_screen(160/2, (settings->PALNTSC == 0 ? 144 : 120)-(112/2), ireScreen);
+    alloc_simple_screen(DEPTH32, 320, 240, ireScreen);
+    p = (uint32_t*)ireScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+
+    ireSprite = sprite_of_screen(RGB24_X, settings->PALOffset, ireScreen);
+    ireSprite->trans = 0;
+    ireSprite->invisible = 1;
     attach_sprite_to_display_at_layer(ireSprite, settings->d, 13);
-    
-    ireTextBox[0] = newTextBox("IRE 13", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[1] = newTextBox("IRE 25", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[2] = newTextBox("IRE 41", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[3] = newTextBox("IRE 53", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[4] = newTextBox("IRE 66", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[5] = newTextBox("IRE 82", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[6] = newTextBox("IRE 94", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    
-    for(i = 0; i != 7; i++){
-        updateLine(settings, mainFont, ireTextBox[i], NULL, 999999, 999999,WHITE);
-        ireTextBox[i]->tbSprite->invisible = 1;
-    }
-    
-    
-    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
-    
-    while(1){
+
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 1, 3, 13);
+    setRGB24(1);
+    ireSprite->invisible = 0;
+
+    while(!exit){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
-        
+
         if(redraw){
-            ireTextBox[selectionOld]->tbSprite->invisible = 1;
-            ireTextBox[selection]->tbSprite->invisible = 0;
-            TOMREGS->clut1[6] = ((ireValues[selection]/2)<<11)|((ireValues[selection]/2)<<6)|(ireValues[selection]);
-            redraw = 0;   
+            drawIREWindow(p, selection);
+            displayDelay = 45;
+            redraw = 0;
         }
-        
+
         if(displayDelay > 0){
             displayDelay--;
+            if(displayDelay == 0)
+                blitset(p + 199 * 320, 0, 320 * 10 * 4);
         }
-        else{
-            if(displayDelay == 0){
-                ireTextBox[selection]->tbSprite->invisible = 1;
-            }
-        }
-        
+
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
         }
 
         if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
+            ireSprite->invisible = 1;
+            setRGB24(0);
             DrawHelp(HELP_IRE);
+            setRGB24(1);
+            ireSprite->invisible = 0;
         }
-        
-        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_RIGHT)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            selectionOld = selection;
-            if((selection + 1) < 7){
+            if(selection < 10){
                 selection++;
+                redraw = 1;
             }
-            else{
-                selection = 0;
-            }
-            displayDelay = 45;
-            redraw = 1;
         }
-        
-        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+
+        if((settings->joy1 & (JOYPAD_B | JOYPAD_LEFT)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            selectionOld = selection;
-            if(selection != 0){
+            if(selection > 0){
                 selection--;
+                redraw = 1;
             }
-            else{
-                selection = 6;
-            }
-            displayDelay = 45;
-            redraw = 1;
         }
-        
+
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            break;
+            exit = 1;
         }
-        
     }
-    
-    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
-    
-    for(i = 0; i != 7; i++){
-        ireTextBox[i] = freeTextBox(ireTextBox[i]);
-    }
-    
+
     ireSprite->invisible = 1;
+    setRGB24(0);
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
     detach_sprite_from_display(ireSprite);
     free(ireSprite);
     ireSprite = NULL;
@@ -202,7 +378,7 @@ void Draw100IRE(){
     ireScreen->data = NULL;
     free(ireScreen);
     ireScreen = NULL;
-    
+
 };
 
 void DrawEBU(){
@@ -484,11 +660,6 @@ void Draw601ColorBars(){
             settings->controllerLock = 1;
             DrawHelp(HELP_601CB);
         }
-
-        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
-            settings->controllerLock = 1;
-            DrawHelp(HELP_BARS);
-        }
         
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;
@@ -599,6 +770,13 @@ void DrawCoorBleed(){
     
 };
 
+// Measured on the scope (NTSC console, PAL by forcing PAL timing):
+// NTSC: pixel 0.15034 us, pixel 0 at 12.32 us after sync, aspect 0.9231,
+//       columns 0-319 and rows 0-235 output (236-239 never)
+// PAL:  pixel 0.15044 us, pixel 0 at 12.74 us after sync, aspect 1.1095,
+//       columns 0-319 and rows 0-280 output (281-287 never)
+// Full width window: NTSC columns -19 to 331 (351), PAL -14 to 329 (344)
+// Red squares: NTSC 205 x 189 and 97 x 89, PAL 209 x 231 and 99 x 109 (+0.4%, +0.8%)
 void DrawMonoScope(){
     
     int exit = 0;
@@ -626,14 +804,24 @@ void DrawMonoScope(){
     monoscopeSprite->invisible = 0;
     attach_sprite_to_display_at_layer(monoscopeSprite, settings->d, 12);
     
-    monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 240) * 1) );
-    lz77_unpack(gpu_addr, &monoscopeLine, (uint8_t*)monoscopeLineData);
-    monoscopeLineSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH8, monoscopeLineData);
+    // Red squares for each pixel aspect: NTSC 0.9231, PAL 1.1093
+    if(settings->PALNTSC){
+        monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 240) * 1) );
+        lz77_unpack(gpu_addr, &monoscopeLine, (uint8_t*)monoscopeLineData);
+        monoscopeLineSprite = new_sprite(320, 240, 0, 0, DEPTH8, monoscopeLineData);
+    }
+    else{
+        monoscopeLineData = malloc(sizeof(uint8_t) * ((320 * 288) * 1) );
+        lz77_unpack(gpu_addr, &monoscopeLinePal, (uint8_t*)monoscopeLineData);
+        monoscopeLineSprite = new_sprite(320, 288, 0, 0, DEPTH8, monoscopeLineData);
+    }
     monoscopeLineSprite->trans = 1;
     monoscopeLineSprite->invisible = 0;
     attach_sprite_to_display_at_layer(monoscopeLineSprite, settings->d, 13);
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+    
+    palWarning();
     
     while(!exit){
         read_joypad_state(settings->j_state);
@@ -701,6 +889,11 @@ void DrawMonoScope(){
     
 };
 
+// The last rows are never output: NTSC shows rows 0-235, PAL rows 0-280.
+// The grids are drawn to those rows and centered, with shorter edge cells:
+// NTSC 6 + 14 cells + 6 rows, PAL 4 + 17 cells + 5 rows (blue center row).
+// The monoscopes do the same with shorter edge bands, red squares centered.
+// Pixel widths and aspect ratios are listed above DrawMonoScope()
 void DrawGrid(){
     
     int exit = 0;
@@ -1214,40 +1407,67 @@ void DrawOverscan(){
     int edgeSelection = 1; //1-top, 2-bottom, 3-left, 4-right 
     int edgeSelectionOld = edgeSelection;
     int vertResolution = (settings->PALNTSC ? 240 : 288);
+    // NTSC window (scope measured): columns -19 to 331, rows 0 to 235.
+    // Rows 236-239 are never output to video.
+    // PAL window (forced PAL timing, scope measured): columns -14 to 329, rows 0 to 280.
+    // Rows 281-287 are never output to video.
     
+    // Game width measures from the 320 picture, full width from the window edges.
+    int fullWidth    = settings->fullWidth;
+    int winLeft      = (fullWidth ? (settings->PALNTSC ? -19 : -14) : 0);    // first column measured
+    int winRight     = (fullWidth ? (settings->PALNTSC ? 331 : 329) : 319);  // last column measured
+    int visibleLines = (settings->PALNTSC ? 236 : 281);  // rows output
+    // Valid blitter width; the window crops the excess.
+    int bufWidth     = (fullWidth ? 384 : 320);
+    // Game width margin masks (NTSC margins are 19 and 12 pixels)
+    screen *maskScreen = NULL;
+    sprite *maskSprite[2] = {NULL, NULL};
+
     settings->fadeToColor = 0x0000;
-    
+
     for(i = 0; i != 2; i++){
         overscanScreen[i] = new_screen();
-        alloc_simple_screen(DEPTH8, 320, vertResolution, overscanScreen[i]);
+        alloc_simple_screen(DEPTH8, bufWidth, vertResolution, overscanScreen[i]);
     }
-    
-    overscanSprite[0] = sprite_of_screen(0, 0, overscanScreen[0]);
+
+    overscanSprite[0] = sprite_of_screen(winLeft, 0, overscanScreen[0]);
     attach_sprite_to_display_at_layer(overscanSprite[0], settings->d, 11);
-    
+
     for(i = 1; i != 5; i++){
         overscanSprite[i] = sprite_of_screen(0, 0, overscanScreen[1]);
         attach_sprite_to_display_at_layer(overscanSprite[i], settings->d, 12);
     }
-    
+
+    // Bands start outside their edge
     overscanSprite[1]->y = -vertResolution;
-    overscanSprite[2]->y = vertResolution;
-    overscanSprite[3]->x = -320;
-    overscanSprite[4]->x = 320;
-    
+    overscanSprite[2]->y = visibleLines;
+    overscanSprite[3]->x = winLeft - bufWidth;
+    overscanSprite[4]->x = winRight + 1;
+
     int overscanOffset[5] = {0,0,0,0,0};
-    
-    overscanOffset[1] = overscanSprite[1]->y + vertResolution;
-    overscanOffset[2] = overscanSprite[2]->y - vertResolution;
-    overscanOffset[3] = overscanSprite[3]->x + 320;
-    overscanOffset[4] = overscanSprite[4]->x - 320;
-    
+
 //     TOMREGS->clut1[5] = (15<<11)|(15<<6)|(31);
     phrase *dataPtr1 = (phrase*)overscanScreen[0]->data;
     phrase *dataPtr2 = (phrase*)overscanScreen[1]->data;
-    for(i = 0; i < (40*vertResolution); i++){
+    for(i = 0; i < ((bufWidth/8)*vertResolution); i++){
         *dataPtr1++ = 0x0505050505050505;
         *dataPtr2++ = 0x0101010101010101;
+    }
+
+    // In game width: we use black masks over the margins
+    if(!fullWidth){
+        maskScreen = new_screen();
+        alloc_simple_screen(DEPTH8, 32, vertResolution, maskScreen);
+        phrase *maskPtr = (phrase*)maskScreen->data;
+        for(i = 0; i < ((32/8)*vertResolution); i++){
+            *maskPtr++ = 0x0000000000000000;
+        }
+        maskSprite[0] = sprite_of_screen(-32, 0, maskScreen);
+        maskSprite[1] = sprite_of_screen(320, 0, maskScreen);
+        for(i = 0; i != 2; i++){
+            maskSprite[i]->trans = 0;   // index 0 is transparent by default
+            attach_sprite_to_display_at_layer(maskSprite[i], settings->d, 13);
+        }
     }
     
     //text
@@ -1274,6 +1494,13 @@ void DrawOverscan(){
     }
     
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+    
+    palWarning();
+
+    if(!fullWidth && !settings->overscanNote){
+        settings->overscanNote = 1;
+        DrawMessage("NOTE", settings->PALNTSC ? "You can draw 31 more pixels horizontally by enabling Full width in Options." : "You can draw 24 more pixels horizontally by enabling Full width in Options.");
+    }
     
     while(1){
         read_joypad_state(settings->j_state);
@@ -1309,15 +1536,15 @@ void DrawOverscan(){
             }
             //bottom
             if(edgeSelection == 2 || edgeSelection == 0){
-                overscanSprite[2]->y = vertResolution + overscanOffset[2];
+                overscanSprite[2]->y = visibleLines + overscanOffset[2];
             }
             //left
             if(edgeSelection == 3 || edgeSelection == 0){
-                overscanSprite[3]->x = -320 + overscanOffset[3];
+                overscanSprite[3]->x = winLeft - bufWidth + overscanOffset[3];
             }
             //right
             if(edgeSelection == 4 || edgeSelection == 0){
-                overscanSprite[4]->x = 320 + overscanOffset[4];
+                overscanSprite[4]->x = winRight + 1 + overscanOffset[4];
             }
             
             //redraw text
@@ -1448,7 +1675,17 @@ void DrawOverscan(){
         free(overscanScreen[i]->data);
         free(overscanScreen[i]);
     }
-    
+
+    if(maskScreen != NULL){
+        for(i = 0; i != 2; i++){
+            maskSprite[i]->invisible = 1;
+            detach_sprite_from_display(maskSprite[i]);
+            free(maskSprite[i]);
+        }
+        free(maskScreen->data);
+        free(maskScreen);
+    }
+
 };
 
 void DrawConvergence(){
@@ -1566,4 +1803,156 @@ void DrawConvergence(){
     
 };
 
+// HCFR standard selector. Returns -1 when closed
+int selectHCFRStandard(int current){
 
+    int i = 0;
+    char *names[HCFR_TYPES];
+
+    for(i = 0; i != HCFR_TYPES; i++)
+        names[i] = (char*)hcfr_data[i].name;
+
+    return DrawFloatMenu("Select Standard", names, HCFR_TYPES, current, HELP_HCFR);
+
+};
+
+// Color window and label, a third of the screen as in the other versions
+void drawHCFRColor(uint32_t *p, int type, int num){
+
+    int x = 0, y = 0;
+    char label[40];
+    const HCFR_DATA *c = &hcfr_data[type].data[num];
+    uint32_t *line = p + 80 * 320;
+    int values[3] = {c->r, c->g, c->b};
+    char *t = label;
+    const char *n = c->name;
+
+    for(x = 107; x != 213; x++)
+        line[x] = PIX24(c->r, c->g, c->b);
+    for(y = 1; y != 80; y++)
+        blitmove(line, line + y * 320, 320 * 4);
+
+    // "name rrr,ggg,bbb"
+    while(*n)
+        *t++ = *n++;
+    *t++ = ' ';
+    for(x = 0; x != 3; x++){
+        *t++ = '0' + values[x] / 100;
+        *t++ = '0' + values[x] / 10 % 10;
+        *t++ = '0' + values[x] % 10;
+        *t++ = x != 2 ? ',' : '\0';
+    }
+
+    blitset(p + 168 * 320, 0, 320 * 10 * 4);
+    drawText24(p, (320 - textWidth(label)) / 2, 169, label, PIX24(127, 127, 127));
+
+};
+
+void DrawHCFR(){
+
+    int type = 0;
+    int num = 0;
+    int redraw = 1;
+    int exit = 0;
+    screen *hcfrScreen = NULL;
+    sprite *hcfrSprite = NULL;
+    uint32_t *p = NULL;
+
+    type = selectHCFRStandard(0);
+    if(type < 0)
+        return;
+
+    hcfrScreen = new_screen();
+    alloc_simple_screen(DEPTH32, 320, 240, hcfrScreen);
+    p = (uint32_t*)hcfrScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+
+    hcfrSprite = sprite_of_screen(RGB24_X, settings->PALOffset, hcfrScreen);
+    hcfrSprite->trans = 0;
+    hcfrSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(hcfrSprite, settings->d, 13);
+
+    settings->fadeToColor = 0x0000;
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 0, 0, 2);
+    hide_or_show_display_layer_range(settings->d, 1, 3, 13);
+    setRGB24(1);
+    hcfrSprite->invisible = 0;
+
+    while(!exit){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if(redraw){
+            drawHCFRColor(p, type, num);
+            redraw = 0;
+        }
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            hcfrSprite->invisible = 1;
+            setRGB24(0);
+            DrawHelp(HELP_HCFR);
+            setRGB24(1);
+            hcfrSprite->invisible = 0;
+        }
+
+        if((settings->joy1 & JOYPAD_LEFT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(num > 0){
+                num--;
+                redraw = 1;
+            }
+        }
+
+        if((settings->joy1 & (JOYPAD_RIGHT | JOYPAD_A)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(num < HCFR_LEN){
+                num++;
+                redraw = 1;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            num = 0;
+            redraw = 1;
+        }
+
+        if((settings->joy1 & JOYPAD_C) && settings->controllerLock == 0){
+            int newType = 0;
+
+            settings->controllerLock = 1;
+            hcfrSprite->invisible = 1;
+            setRGB24(0);
+            newType = selectHCFRStandard(type);
+            if(newType >= 0 && newType != type){
+                type = newType;
+                num = 0;
+            }
+            redraw = 1;
+            setRGB24(1);
+            hcfrSprite->invisible = 0;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+    }
+
+    hcfrSprite->invisible = 1;
+    setRGB24(0);
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    detach_sprite_from_display(hcfrSprite);
+    free(hcfrSprite);
+    free(hcfrScreen->data);
+    free(hcfrScreen);
+
+};

@@ -17,6 +17,7 @@
 #include <sound.h>
 
 #include "common_assets.h"
+#include "help.h"
 
 //control check
 

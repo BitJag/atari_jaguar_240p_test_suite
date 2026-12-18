@@ -58,7 +58,11 @@ typedef struct {
     display *d;
     int PALNTSC;
     int PALOffset;
-    
+    int fullWidth;
+    int interlaced;
+    int overscanNote;
+    int palWarned;
+
     joypad_state *j_state;
     long joy1;
     int controllerDelayCounter;
@@ -105,5 +109,51 @@ int setLineYPos(int lineNumber);
 void hide_or_show_display_layer_range(display *d, int hideShow, int first, int last);
 
 void reset_position_of_display_layer_range(display *d, int first, int last);
+
+void setInterlaced(int interlaced);
+
+char *regionLabel();
+
+// In 24-bit mode the picture starts 1.53 us (10.2 pixels) earlier than in 16-bit,
+// and sprite x counts half pixels there, so 24-bit sprites sit at x 20 to line up
+// with the 16-bit pictures
+#define RGB24_X 20
+// 24-bit RGB: top byte unused, then blue, green, red. Blue has 7 bits.
+#define PIX24(r, g, b) (((uint32_t)(b) << 16) | ((uint32_t)(g) << 8) | (uint32_t)(r))
+
+void setRGB24(int on);
+
+int textWidth(char *text);
+
+void drawText24(uint32_t *buf, int x, int y, char *text, uint32_t color);
+
+#ifdef FORCE_PAL
+// NTSC console with PAL timing for scope captures (make pal). Composite keeps NTSC colour
+void forcePAL();
+#endif
+
+void palWarning();
+
+// SD blink
+extern uint8_t SDBlink1;
+extern uint8_t SDBlink2;
+phrase *SDBlinkData[2];
+
+typedef struct {
+    sprite *sd;
+    sprite *eyes;
+    int counter;
+    int blinking;
+}SDBlink;
+
+SDBlink *menuSDBlink;
+
+void loadSDBlinkData();
+
+SDBlink *newSDBlink(sprite *sd, int layer);
+
+void updateSDBlink(SDBlink *b);
+
+SDBlink *freeSDBlink(SDBlink *b);
 
 #endif  
