@@ -45,9 +45,72 @@ void DrawPluge(){
     
 };
 
+// Color Bars in 24-bit mode, built at runtime from the 16-bit image: its labels are
+// converted once and the 31 bars of each band are redrawn per mode.
+// The 16-bit bars stay in the middle, Left goes to Low (codes 1-31) and Right to
+// High (225-255), 0.38 IRE per code. A 24-bit copy of the regular bars would show
+// the same levels, so there is none.
+// Blue ignores its lowest bit, so in Low and High its bars show in pairs.
+#define BARS_LOW        0
+#define BARS_REGULAR    1
+#define BARS_HIGH       2
+
+static char * const barsLabels[3] = {"24-bit Low 1-31", "", "24-bit High 225-255"};
+static const int barsTop[4] = {40, 80, 120, 160};
+static const uint32_t barsMask[4] = {0x0000FF, 0x00FF00, 0xFF0000, 0xFFFFFF};
+
+uint32_t rgb16to24(uint16_t c){
+
+    uint32_t r = (c >> 11) & 0x1F;
+    uint32_t b = (c >> 6) & 0x1F;
+    uint32_t g = c & 0x3F;
+
+    return PIX24((r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2));
+
+};
+
+void convertBarsLabels(uint16_t *src, uint32_t *p){
+
+    int x = 0, y = 0;
+
+    for(y = 32; y != 192; y++){
+        for(x = 0; x != (y < 40 ? 320 : 61); x++)
+            p[y * 320 + x] = rgb16to24(src[y * 320 + x]);
+    }
+
+};
+
+void drawColorBars24(uint32_t *p, int mode){
+
+    int band = 0, k = 0, x = 0, y = 0;
+    uint32_t value = 0;
+    uint32_t *line = NULL;
+
+    for(band = 0; band != 4; band++){
+        line = p + barsTop[band] * 320;
+        for(k = 1; k != 32; k++){
+            value = (mode == BARS_LOW ? k : 224 + k);
+            value = PIX24(value, value, value) & barsMask[band];
+            for(x = 61 + (k - 1) * 8; x != 69 + (k - 1) * 8; x++)
+                line[x] = value;
+        }
+        for(y = 1; y != 32; y++)
+            blitmove(line + 61, line + y * 320 + 61, 248 * 4);
+    }
+
+    blitset(p + 204 * 320, 0, 320 * 10 * 4);
+    drawText24(p, (320 - textWidth(barsLabels[mode])) / 2, 205, barsLabels[mode], PIX24(127, 127, 127));
+
+};
+
 void DrawColorBars(){
     
+    int mode = BARS_REGULAR;
+    int newMode = BARS_REGULAR;
     int exit = 0;
+    screen *barsScreen = NULL;
+    sprite *barsSprite = NULL;
+    uint32_t *p = NULL;
     
     settings->fadeToColor = 0x0000;
     
@@ -56,7 +119,20 @@ void DrawColorBars(){
     colorSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH16, colorData);
     colorSprite->trans = 0;
     attach_sprite_to_display_at_layer(colorSprite, settings->d, 13);
+
+    barsScreen = new_screen();
+    alloc_simple_screen(DEPTH32, 320, 240, barsScreen);
+    p = (uint32_t*)barsScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+    convertBarsLabels((uint16_t*)colorData, p);
+
+    barsSprite = sprite_of_screen(RGB24_X, settings->PALOffset, barsScreen);
+    barsSprite->trans = 0;
+    barsSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(barsSprite, settings->d, 13);
     
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 0, 0, 2);
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
     
     while(!exit){
@@ -70,7 +146,40 @@ void DrawColorBars(){
 
         if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
+            if(mode != BARS_REGULAR){
+                barsSprite->invisible = 1;
+                setRGB24(0);
+                colorSprite->invisible = 0;
+            } 
             DrawHelp(HELP_BARS);
+            if(mode != BARS_REGULAR) {
+                colorSprite->invisible = 1;
+                setRGB24(1);
+                barsSprite->invisible = 0;
+            }
+        }
+
+        if((settings->joy1 & (JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(settings->joy1 & JOYPAD_RIGHT)
+                newMode = (mode < BARS_HIGH ? mode + 1 : mode);
+            else
+                newMode = (mode > BARS_LOW ? mode - 1 : mode);
+
+            if(newMode != mode && newMode != BARS_REGULAR){
+                drawColorBars24(p, newMode);
+                if(mode == BARS_REGULAR){
+                    colorSprite->invisible = 1;
+                    setRGB24(1);
+                    barsSprite->invisible = 0;
+                }
+            }
+            else if(newMode != mode){
+                barsSprite->invisible = 1;
+                setRGB24(0);
+                colorSprite->invisible = 0;
+            }
+            mode = newMode;
         }
         
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
@@ -79,13 +188,24 @@ void DrawColorBars(){
         }
         
     }
+
+    if(mode != BARS_REGULAR){
+        barsSprite->invisible = 1;
+        setRGB24(0);
+    }
     
     hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+    hide_or_show_display_layer_range(settings->d, 1, 0, 2);
     
     colorSprite->invisible = 1;
     detach_sprite_from_display(colorSprite);
     free(colorSprite);
     free(colorData);
+
+    detach_sprite_from_display(barsSprite);
+    free(barsSprite);
+    free(barsScreen->data);
+    free(barsScreen);
     
 };
 
@@ -127,7 +247,7 @@ void Draw100IRE(){
     p = (uint32_t*)ireScreen->data;
     blitset(p, 0, 320 * 240 * 4);
 
-    ireSprite = sprite_of_screen(0, settings->PALOffset, ireScreen);
+    ireSprite = sprite_of_screen(RGB24_X, settings->PALOffset, ireScreen);
     ireSprite->trans = 0;
     ireSprite->invisible = 1;
     attach_sprite_to_display_at_layer(ireSprite, settings->d, 13);
@@ -1689,7 +1809,7 @@ void DrawHCFR(){
     p = (uint32_t*)hcfrScreen->data;
     blitset(p, 0, 320 * 240 * 4);
 
-    hcfrSprite = sprite_of_screen(0, settings->PALOffset, hcfrScreen);
+    hcfrSprite = sprite_of_screen(RGB24_X, settings->PALOffset, hcfrScreen);
     hcfrSprite->trans = 0;
     hcfrSprite->invisible = 1;
     attach_sprite_to_display_at_layer(hcfrSprite, settings->d, 13);

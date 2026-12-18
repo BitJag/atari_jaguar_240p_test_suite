@@ -32,7 +32,6 @@ void DrawHelp(int option){
     //set total pages depending on help screen
     switch(option){
         
-        case HELP_BARS:
         case HELP_GRID:
         case HELP_BLEED:
         case HELP_IRE:
@@ -61,6 +60,7 @@ void DrawHelp(int option){
             totalPages = 1;
         break;
 
+        case HELP_BARS:
         case HELP_GENERAL:
         case HELP_STRIPES:
         case HELP_MANUALLAG:
@@ -155,9 +155,17 @@ void DrawHelp(int option){
                     switch(page){
                         
                         case 0:
-                            helpTitle("COLOR BARS");
+                            helpTitle("COLOR BARS (1/2)");
                             
                             updateLine(settings, mainFont, helpTextBox, "This pattern allows you to calibrate each color: Red, Green and BLUE; as well as White.^^Adjust the white level first, using the \"Contrast\" control on your TV set. Raise it until you cannot distinguish between the blocks under \"C\" and \"E\", and lower it slowly until you can clearly tell them apart.^^Do the same for each color.", 999999, 999999, WHITE);
+                            
+                            updateLine(settings, mainFont, helpLineTextBox[1], "Continued...", 999999, 999999, WHITE);
+                        break;
+                        
+                        case 1:
+                            helpTitle("COLOR BARS (2/2)");
+                            
+                            updateLine(settings, mainFont, helpTextBox, "Left and Right move from the regular bars to two 24-bit sets: Left shows Low, codes 1 to 31 near black, and Right shows High, codes 225 to 255 near white, one code per bar.^^Blue ignores its lowest bit, so in Low and High its bars show in pairs.", 999999, 999999, WHITE);
                         break;
                     }
                     

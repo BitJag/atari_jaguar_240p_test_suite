@@ -114,6 +114,10 @@ void setInterlaced(int interlaced);
 
 char *regionLabel();
 
+// In 24-bit mode the picture starts 1.53 us (10.2 pixels) earlier than in 16-bit,
+// and sprite x counts half pixels there, so 24-bit sprites sit at x 20 to line up
+// with the 16-bit pictures
+#define RGB24_X 20
 // 24-bit RGB: top byte unused, then blue, green, red. Blue has 7 bits.
 #define PIX24(r, g, b) (((uint32_t)(b) << 16) | ((uint32_t)(g) << 8) | (uint32_t)(r))
 

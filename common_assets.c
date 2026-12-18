@@ -229,7 +229,7 @@ void resetAllLines(){
 void updateLine(globalSettings *s, font *fontStruct, textBox *tb, char *text, int xPos, int yPos, int color){
     
     //update text
-    if(text != '\0'){
+    if(text != NULL){
         free(tb->text);
         tb->char_count = (int)strlen(text);
         tb->text = malloc(sizeof(char) * (tb->char_count + 1));
