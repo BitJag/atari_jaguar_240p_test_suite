@@ -89,113 +89,110 @@ void DrawColorBars(){
     
 };
 
+// 100 IRE in 24-bit mode: neutral grey in steps of 10 IRE, as on Neo Geo.
+// Codes from the scope captures: 128 gives 48.6 IRE and 255 gives 97.0, 0.38 IRE
+// per code, so every step is within 0.2 IRE. 255 is the highest the console outputs.
+static const int ireCodes[11] = {0, 26, 53, 79, 105, 132, 158, 184, 211, 237, 255};
+static char * const ireLabels[11] = {"IRE 0", "IRE 10", "IRE 20", "IRE 30", "IRE 40", "IRE 50", "IRE 60", "IRE 70", "IRE 80", "IRE 90", "IRE 97"};
+
+// Window of 160 x 112 in the center, one line by the CPU and the blitter for the rest
+void drawIREWindow(uint32_t *p, int selection){
+
+    int x = 0;
+    uint32_t *line = p + 64 * 320;
+    uint32_t c = PIX24(ireCodes[selection], ireCodes[selection], ireCodes[selection]);
+
+    for(x = 80; x != 240; x++)
+        line[x] = c;
+    for(x = 1; x != 112; x++)
+        blitmove(line, line + x * 320, 320 * 4);
+
+    blitset(p + 199 * 320, 0, 320 * 10 * 4);
+    drawText24(p, 256, 200, ireLabels[selection], PIX24(255, 255, 255));
+
+};
+
 void Draw100IRE(){
-    
-    int i = 0;
-    int selection = 6;
-    int selectionOld = 5;
+
+    int selection = 10;
     int displayDelay = 45;
-    int ireValues[7] = {8, 16, 26, 34, 42, 52, 60}; //Converted from a 0-100 to a 0-64 scale
     int redraw = 1;
-    
+    int exit = 0;
+    uint32_t *p = NULL;
+
     settings->fadeToColor = 0x0000;
-    
+
     ireScreen = new_screen();
-    alloc_simple_screen(DEPTH8, 160, 112, ireScreen);
-    uint16_t *dataPtr = (uint16_t*)ireScreen->data;
-    for(i = 0; i != 8960; i++){ 
-        *dataPtr++ = 0x0606;
-    }
-    TOMREGS->clut1[6] = ((ireValues[selection]/2)<<11)|((ireValues[selection]/2)<<6)|(ireValues[selection]);
-    ireSprite = sprite_of_screen(160/2, (settings->PALNTSC == 0 ? 144 : 120)-(112/2), ireScreen);
+    alloc_simple_screen(DEPTH32, 320, 240, ireScreen);
+    p = (uint32_t*)ireScreen->data;
+    blitset(p, 0, 320 * 240 * 4);
+
+    ireSprite = sprite_of_screen(0, settings->PALOffset, ireScreen);
+    ireSprite->trans = 0;
+    ireSprite->invisible = 1;
     attach_sprite_to_display_at_layer(ireSprite, settings->d, 13);
-    
-    ireTextBox[0] = newTextBox("IRE 13", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[1] = newTextBox("IRE 25", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[2] = newTextBox("IRE 41", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[3] = newTextBox("IRE 53", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[4] = newTextBox("IRE 66", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[5] = newTextBox("IRE 82", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    ireTextBox[6] = newTextBox("IRE 94", 64, 9, mainFont, 0, settings->d, 256, 200, 13, 1);
-    
-    for(i = 0; i != 7; i++){
-        updateLine(settings, mainFont, ireTextBox[i], NULL, 999999, 999999,WHITE);
-        ireTextBox[i]->tbSprite->invisible = 1;
-    }
-    
-    
-    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
-    
-    while(1){
+
+    TOMREGS->bg = 0x0000;
+    hide_or_show_display_layer_range(settings->d, 1, 3, 13);
+    setRGB24(1);
+    ireSprite->invisible = 0;
+
+    while(!exit){
         read_joypad_state(settings->j_state);
         settings->joy1 = settings->j_state->j1;
         vsync();
-        
+
         if(redraw){
-            ireTextBox[selectionOld]->tbSprite->invisible = 1;
-            ireTextBox[selection]->tbSprite->invisible = 0;
-            TOMREGS->clut1[6] = ((ireValues[selection]/2)<<11)|((ireValues[selection]/2)<<6)|(ireValues[selection]);
-            redraw = 0;   
+            drawIREWindow(p, selection);
+            displayDelay = 45;
+            redraw = 0;
         }
-        
+
         if(displayDelay > 0){
             displayDelay--;
+            if(displayDelay == 0)
+                blitset(p + 199 * 320, 0, 320 * 10 * 4);
         }
-        else{
-            if(displayDelay == 0){
-                ireTextBox[selection]->tbSprite->invisible = 1;
-            }
-        }
-        
+
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
         }
 
         if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
+            ireSprite->invisible = 1;
+            setRGB24(0);
             DrawHelp(HELP_IRE);
+            setRGB24(1);
+            ireSprite->invisible = 0;
         }
-        
-        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+
+        if((settings->joy1 & (JOYPAD_A | JOYPAD_RIGHT)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            selectionOld = selection;
-            if((selection + 1) < 7){
+            if(selection < 10){
                 selection++;
+                redraw = 1;
             }
-            else{
-                selection = 0;
-            }
-            displayDelay = 45;
-            redraw = 1;
         }
-        
-        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+
+        if((settings->joy1 & (JOYPAD_B | JOYPAD_LEFT)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            selectionOld = selection;
-            if(selection != 0){
+            if(selection > 0){
                 selection--;
+                redraw = 1;
             }
-            else{
-                selection = 6;
-            }
-            displayDelay = 45;
-            redraw = 1;
         }
-        
+
         if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-            break;
+            exit = 1;
         }
-        
     }
-    
-    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
-    
-    for(i = 0; i != 7; i++){
-        ireTextBox[i] = freeTextBox(ireTextBox[i]);
-    }
-    
+
     ireSprite->invisible = 1;
+    setRGB24(0);
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
     detach_sprite_from_display(ireSprite);
     free(ireSprite);
     ireSprite = NULL;
@@ -203,7 +200,7 @@ void Draw100IRE(){
     ireScreen->data = NULL;
     free(ireScreen);
     ireScreen = NULL;
-    
+
 };
 
 void DrawEBU(){

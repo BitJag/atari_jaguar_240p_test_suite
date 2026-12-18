@@ -232,7 +232,7 @@ void DrawHelp(int option){
                         case 0:
                             helpTitle("100 IRE");
                             
-                            updateLine(settings, mainFont, helpTextBox, "You can vary IRE intensity with A and B. Values are: 13, 25, 41, 53, 66, 82, 94.", 999999, 999999, WHITE);        
+                            updateLine(settings, mainFont, helpTextBox, "This pattern shows a gray window from 0 to 90 IRE in steps of 10, and 97 IRE, the highest level this console outputs.^^Use A and B or Left and Right to change it.^^It uses 24-bit mode, with levels measured on hardware.", 999999, 999999, WHITE);        
                         break;
                     }
                     

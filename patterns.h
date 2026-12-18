@@ -33,7 +33,6 @@ void DrawHCFR();
 
 screen *ireScreen;
 sprite *ireSprite;
-textBox *ireTextBox[7];
 void Draw100IRE();
 
 extern uint8_t EBU75;
