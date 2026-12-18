@@ -1540,7 +1540,7 @@ void drawCredits(){
                     updateLine(settings, mainFont, lineTextBox[14], "Hardware borrowed from:", settings->lineXOffset, setLineYPos(11), GREEN);
                     updateLine(settings, mainFont, lineTextBox[15], " El Diablo (Jorge Velazquez)", settings->lineXOffset, setLineYPos(12), WHITE);
 
-                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.6.0 - 12/14/2026", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
+                    updateLine(settings, mainFont, lineTextBox[16], "                   Ver. 0.8.0 - 12/18/2026", settings->lineXOffset, setLineYPos(0) - 11, GREEN);
 
                     updateLine(settings, mainFont, lineTextBox[17], "Option - Return To Main Menu", settings->lineXOffset, setLineYPos(16) + 4, WHITE);
                 break;

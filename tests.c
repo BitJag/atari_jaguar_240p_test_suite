@@ -1735,10 +1735,10 @@ void PassiveLagTest(){
                 
             //load graphics
                 //clock digits
-                numbersBlackData = malloc(sizeof(uint8_t) + (320*34));
-                numbersWhiteData = malloc(sizeof(uint8_t) + (320*34));
-                numbersBlueData = malloc(sizeof(uint8_t) + (320*34));
-                numbersRedData = malloc(sizeof(uint8_t) + (320*34));
+                numbersBlackData = malloc(sizeof(uint8_t) * (320*34));
+                numbersWhiteData = malloc(sizeof(uint8_t) * (320*34));
+                numbersBlueData = malloc(sizeof(uint8_t) * (320*34));
+                numbersRedData = malloc(sizeof(uint8_t) * (320*34));
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersBlackData);
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersWhiteData);
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersBlueData);
@@ -1769,8 +1769,8 @@ void PassiveLagTest(){
                 digitsSprite[10]->data = numbersBlueData + (3 * 0);
                 
                 //circle
-                circleBlueData = malloc(sizeof(uint8_t) + (64 * 64));
-                circleRedData = malloc(sizeof(uint8_t) + (64 * 64));
+                circleBlueData = malloc(sizeof(uint8_t) * (64 * 64));
+                circleRedData = malloc(sizeof(uint8_t) * (64 * 64));
                 lz77_unpack(gpu_addr, &circle, (uint8_t*)circleBlueData);
                 lz77_unpack(gpu_addr, &circle, (uint8_t*)circleRedData);
                 
@@ -3675,7 +3675,7 @@ void ReflexNTiming(){
         }
             
         plusSignTextBox = freeTextBox(plusSignTextBox);
-        plusSignTextBox = freeTextBox(lineTextBox);
+        lineTextBox = freeTextBox(lineTextBox);
         frameTitleTextBox = freeTextBox(frameTitleTextBox);
         frameResultsTextBox = freeTextBox(frameResultsTextBox);
         resultsDescriptionTextBox = freeTextBox(resultsDescriptionTextBox);
