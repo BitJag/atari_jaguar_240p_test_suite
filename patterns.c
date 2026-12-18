@@ -46,14 +46,18 @@ void DrawPluge(){
 };
 
 // Color Bars in 24-bit mode, built at runtime from the 16-bit image: its labels are
-// converted once and the 31 bars of each band are redrawn per mode.
+// converted once and the bars of each band are redrawn per mode.
 // The 16-bit bars stay in the middle, Left goes to Low (codes 1-31) and Right to
 // High (225-255), 0.38 IRE per code. A 24-bit copy of the regular bars would show
 // the same levels, so there is none.
 // Blue ignores its lowest bit, so in Low and High its bars show in pairs.
+// C shows the regular bars over the Neo Geo grid, without labels: 32 bars from
+// x 32, codes 0-31.
 #define BARS_LOW        0
 #define BARS_REGULAR    1
 #define BARS_HIGH       2
+#define BARS_X          53
+#define BARS_GRID_X     32
 
 static char * const barsLabels[3] = {"24-bit Low 1-31", "", "24-bit High 225-255"};
 static const int barsTop[4] = {40, 80, 120, 160};
@@ -80,6 +84,32 @@ void convertBarsLabels(uint16_t *src, uint32_t *p){
 
 };
 
+void drawBarsGrid16(uint16_t *p){
+
+    int band = 0, k = 0, x = 0, y = 0;
+    uint16_t value = 0;
+    uint16_t *line = NULL;
+
+    for(band = 0; band != 4; band++){
+        line = p + barsTop[band] * 320;
+        for(k = 0; k != 32; k++){
+            if(band == 0)
+                value = k << 11;
+            else if(band == 1)
+                value = (k * 63 + 15) / 31;
+            else if(band == 2)
+                value = k << 6;
+            else
+                value = (k << 11) | (k << 6) | ((k * 63 + 15) / 31);
+            for(x = BARS_GRID_X + k * 8; x != BARS_GRID_X + 8 + k * 8; x++)
+                line[x] = value;
+        }
+        for(y = 1; y != 32; y++)
+            blitmove(line + BARS_GRID_X, line + y * 320 + BARS_GRID_X, 256 * 2);
+    }
+
+};
+
 void drawColorBars24(uint32_t *p, int mode){
 
     int band = 0, k = 0, x = 0, y = 0;
@@ -91,11 +121,11 @@ void drawColorBars24(uint32_t *p, int mode){
         for(k = 1; k != 32; k++){
             value = (mode == BARS_LOW ? k : 224 + k);
             value = PIX24(value, value, value) & barsMask[band];
-            for(x = 61 + (k - 1) * 8; x != 69 + (k - 1) * 8; x++)
+            for(x = BARS_X + k * 8; x != BARS_X + 8 + k * 8; x++)
                 line[x] = value;
         }
         for(y = 1; y != 32; y++)
-            blitmove(line + 61, line + y * 320 + 61, 248 * 4);
+            blitmove(line + BARS_X + 8, line + y * 320 + BARS_X + 8, 248 * 4);
     }
 
     blitset(p + 204 * 320, 0, 320 * 10 * 4);
@@ -107,7 +137,10 @@ void DrawColorBars(){
     
     int mode = BARS_REGULAR;
     int newMode = BARS_REGULAR;
+    int grid = 0;
     int exit = 0;
+    phrase *barsGridData = NULL;
+    sprite *barsGridSprite = NULL;
     screen *barsScreen = NULL;
     sprite *barsSprite = NULL;
     uint32_t *p = NULL;
@@ -120,6 +153,14 @@ void DrawColorBars(){
     colorSprite->trans = 0;
     attach_sprite_to_display_at_layer(colorSprite, settings->d, 13);
 
+    barsGridData = malloc(sizeof(uint8_t) * ((320 * 240) * 2) );
+    lz77_unpack(gpu_addr, &colorgrid, (uint8_t*)barsGridData);
+    drawBarsGrid16((uint16_t*)barsGridData);
+    barsGridSprite = new_sprite(320, 240, 0, 0 + settings->PALOffset, DEPTH16, barsGridData);
+    barsGridSprite->trans = 0;
+    barsGridSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(barsGridSprite, settings->d, 13);
+
     barsScreen = new_screen();
     alloc_simple_screen(DEPTH32, 320, 240, barsScreen);
     p = (uint32_t*)barsScreen->data;
@@ -131,6 +172,7 @@ void DrawColorBars(){
     barsSprite->invisible = 1;
     attach_sprite_to_display_at_layer(barsSprite, settings->d, 13);
     
+    // The menu layers stay hidden so nothing shows between 16 and 24-bit
     TOMREGS->bg = 0x0000;
     hide_or_show_display_layer_range(settings->d, 0, 0, 2);
     hide_or_show_display_layer_range(settings->d, 1, 3, 15);
@@ -149,14 +191,23 @@ void DrawColorBars(){
             if(mode != BARS_REGULAR){
                 barsSprite->invisible = 1;
                 setRGB24(0);
-                colorSprite->invisible = 0;
-            } 
+                colorSprite->invisible = grid;
+                barsGridSprite->invisible = !grid;
+            }
             DrawHelp(HELP_BARS);
-            if(mode != BARS_REGULAR) {
+            if(mode != BARS_REGULAR){
                 colorSprite->invisible = 1;
+                barsGridSprite->invisible = 1;
                 setRGB24(1);
                 barsSprite->invisible = 0;
             }
+        }
+
+        if((settings->joy1 & JOYPAD_C) && mode == BARS_REGULAR && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            grid = !grid;
+            colorSprite->invisible = grid;
+            barsGridSprite->invisible = !grid;
         }
 
         if((settings->joy1 & (JOYPAD_LEFT | JOYPAD_RIGHT)) && settings->controllerLock == 0){
@@ -170,6 +221,7 @@ void DrawColorBars(){
                 drawColorBars24(p, newMode);
                 if(mode == BARS_REGULAR){
                     colorSprite->invisible = 1;
+                    barsGridSprite->invisible = 1;
                     setRGB24(1);
                     barsSprite->invisible = 0;
                 }
@@ -177,7 +229,8 @@ void DrawColorBars(){
             else if(newMode != mode){
                 barsSprite->invisible = 1;
                 setRGB24(0);
-                colorSprite->invisible = 0;
+                colorSprite->invisible = grid;
+                barsGridSprite->invisible = !grid;
             }
             mode = newMode;
         }
@@ -201,6 +254,11 @@ void DrawColorBars(){
     detach_sprite_from_display(colorSprite);
     free(colorSprite);
     free(colorData);
+
+    barsGridSprite->invisible = 1;
+    detach_sprite_from_display(barsGridSprite);
+    free(barsGridSprite);
+    free(barsGridData);
 
     detach_sprite_from_display(barsSprite);
     free(barsSprite);

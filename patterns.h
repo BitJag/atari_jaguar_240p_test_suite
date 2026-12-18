@@ -26,6 +26,7 @@ sprite *plugeSprite;
 void DrawPluge();
 
 extern uint8_t color;
+extern uint8_t colorgrid;
 phrase *colorData;
 sprite *colorSprite;
 void DrawColorBars();

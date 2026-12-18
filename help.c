@@ -165,7 +165,7 @@ void DrawHelp(int option){
                         case 1:
                             helpTitle("COLOR BARS (2/2)");
                             
-                            updateLine(settings, mainFont, helpTextBox, "Left and Right move from the regular bars to two 24-bit sets: Left shows Low, codes 1 to 31 near black, and Right shows High, codes 225 to 255 near white, one code per bar.^^Blue ignores its lowest bit, so in Low and High its bars show in pairs.", 999999, 999999, WHITE);
+                            updateLine(settings, mainFont, helpTextBox, "Left and Right move from the regular bars to two 24-bit sets: Left shows Low, codes 1 to 31 near black, and Right shows High, codes 225 to 255 near white, one code per bar.^^C shows the regular bars over a grid.^^Blue ignores its lowest bit, so in Low and High its bars show in pairs.", 999999, 999999, WHITE);
                         break;
                     }
                     
