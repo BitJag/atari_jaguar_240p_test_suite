@@ -57,6 +57,7 @@ void DrawHelp(int option){
         case HELP_MEMVIEW:
         case HELP_CONTROLLER:
         case HELP_ROMS:
+        case HELP_DSPRAM:
             totalPages = 1;
         break;
 
@@ -525,6 +526,19 @@ void DrawHelp(int option){
                             helpTitle("SYSTEM ROMS");
 
                             updateLine(settings, mainFont, helpTextBox, "This screen shows a CRC32 of the boot ROM and of Jerry's waveform ROM. Known values show their name in green.^^The console can only read one byte in four of the boot ROM, so its CRC differs from a full dump. Emulators can read it whole.", 999999, 999999, WHITE);
+                        break;
+                    }
+
+                break;
+
+                case HELP_DSPRAM:
+
+                    switch(page){
+
+                        case 0:
+                            helpTitle("DSP RAM TEST");
+
+                            updateLine(settings, mainFont, helpTextBox, "This test writes 0xFFFFFFFF, 0x55555555, 0xAAAAAAAA and 0x00000000 over the 8KB of Jerry's DSP RAM and reads each one back.^^The sound driver runs on the DSP, so it is stopped during the test and started again after.^^Press A to run the test again.", 999999, 999999, WHITE);
                         break;
                     }
 

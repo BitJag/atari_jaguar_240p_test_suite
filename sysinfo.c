@@ -178,3 +178,105 @@ void ROMInfo(){
     }
 
 };
+
+// DSP RAM test checks the Jerry's 8KB filling them with each value and read back
+#define DSPRAM_ADDR 0xF1B000
+#define DSPRAM_SIZE 0x2000
+#define DSP_CTRL    0xF1A114
+
+static const uint32_t dspRAMValues[4] = {0xFFFFFFFF, 0x55555555, 0xAAAAAAAA, 0x00000000};
+
+uint32_t checkDSPRAM(uint32_t value, uint32_t *got){
+
+    int i;
+    volatile uint32_t *ram = (volatile uint32_t*)DSPRAM_ADDR;
+
+    for(i = 0; i != DSPRAM_SIZE / 4; i++)
+        ram[i] = value;
+
+    for(i = 0; i != DSPRAM_SIZE / 4; i++){
+        if(ram[i] != value){
+            *got = ram[i];
+            return DSPRAM_ADDR + i * 4;
+        }
+    }
+
+    return 0;
+
+};
+
+// stop and restart sound driver
+void runDSPRAMCheck(){
+
+    int k;
+    uint32_t fail, got = 0;
+    char line[40] = "Writing 0x";
+    char detail[40] = "At 0x";
+
+    *(volatile uint32_t*)DSP_CTRL = 0;
+
+    for(k = 0; k != 4; k++){
+        hexString(line + 10, dspRAMValues[k], 8);
+        fail = checkDSPRAM(dspRAMValues[k], &got);
+        if(!fail){
+            line[18] = ':'; line[19] = ' '; line[20] = 'O'; line[21] = 'K'; line[22] = '\0';
+            updateLine(settings, mainFont, lineTextBox[2 + k * 2], line, settings->lineXOffset, setLineYPos(2 + k * 2), WHITE);
+            updateLine(settings, mainFont, lineTextBox[3 + k * 2], " ", settings->lineXOffset, setLineYPos(3 + k * 2), WHITE);
+        }
+        else{
+            updateLine(settings, mainFont, lineTextBox[2 + k * 2], line, settings->lineXOffset, setLineYPos(2 + k * 2), RED);
+            hexString(detail + 5, fail, 6);
+            detail[11] = ' '; detail[12] = 'g'; detail[13] = 'o'; detail[14] = 't';
+            detail[15] = ' '; detail[16] = '0'; detail[17] = 'x';
+            hexString(detail + 18, got, 8);
+            updateLine(settings, mainFont, lineTextBox[3 + k * 2], detail, settings->lineXOffset, setLineYPos(3 + k * 2), RED);
+        }
+    }
+
+    freq = init_sound_driver(16000);
+
+};
+
+void DSPRAMCheck(){
+
+    int done = 0;
+
+    settings->lineXOffset = 38;
+    settings->lineYOffset = 60 + settings->PALOffset;
+
+    hide_display_layer(settings->d, 2);
+    vsync();
+    resetAllLines();
+
+    updateLine(settings, mainFont, lineTextBox[1], "DSP RAM 0xF1B000 8KB", settings->lineXOffset, setLineYPos(0), GREEN);
+    updateLine(settings, mainFont, lineTextBox[10], "A: test again  Option: exit", settings->lineXOffset, setLineYPos(11), GREEN);
+    show_display_layer(settings->d, 2);
+
+    runDSPRAMCheck();
+
+    while(!done){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+        updateSDBlink(menuSDBlink);
+
+        if((settings->joy1 & 0xFFFFFF) == 0)
+            settings->controllerLock = 0;
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_DSPRAM);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            runDSPRAMCheck();
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            done = 1;
+        }
+    }
+
+};

@@ -1326,7 +1326,7 @@ void loadHardwareMenuLines(){
     vsync();
     
     settings->lineXOffset = 38;
-    settings->lineYOffset = 84 + settings->PALOffset;
+    settings->lineYOffset = 80 + settings->PALOffset;
     
     resetAllLines();
         
@@ -1335,12 +1335,13 @@ void loadHardwareMenuLines(){
     updateLine(settings, mainFont, lineTextBox[3], "DSP Memory Viewer", settings->lineXOffset, setLineYPos(2), WHITE);
     updateLine(settings, mainFont, lineTextBox[4], "DRAM Memory Viewer", settings->lineXOffset, setLineYPos(3), WHITE);
     updateLine(settings, mainFont, lineTextBox[5], "System ROMs", settings->lineXOffset, setLineYPos(4), WHITE);
+    updateLine(settings, mainFont, lineTextBox[6], "DSP RAM Test", settings->lineXOffset, setLineYPos(5), WHITE);
     // TODO: Jaguar CD Tests
-    // updateLine(settings, mainFont, lineTextBox[6], "Jaguar CD Tests", settings->lineXOffset, setLineYPos(5), WHITE);
+    // updateLine(settings, mainFont, lineTextBox[7], "Jaguar CD Tests", settings->lineXOffset, setLineYPos(6), WHITE);
     
-    updateLine(settings, mainFont, lineTextBox[6], "Help", settings->lineXOffset, setLineYPos(6), WHITE);
-    updateLine(settings, mainFont, lineTextBox[7], "Options", settings->lineXOffset, setLineYPos(7), WHITE);
-    updateLine(settings, mainFont, lineTextBox[8], "Back to Main Menu", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[7], "Help", settings->lineXOffset, setLineYPos(7), WHITE);
+    updateLine(settings, mainFont, lineTextBox[8], "Options", settings->lineXOffset, setLineYPos(8), WHITE);
+    updateLine(settings, mainFont, lineTextBox[9], "Back to Main Menu", settings->lineXOffset, setLineYPos(9), WHITE);
     
     updateLine(settings, mainFont, lineTextBox[0], regionLabel(), 208, 200 + settings->PALOffset, WHITE);
        
@@ -1351,7 +1352,7 @@ void loadHardwareMenuLines(){
 void HardwareMenu(){
     
     int done = 0;
-    int lastMenuLine = 8; //counting from zero
+    int lastMenuLine = 9; //counting from zero
     settings->menuState = 1;
     
     loadHardwareMenuLines();
@@ -1453,10 +1454,16 @@ void HardwareMenu(){
                     openScreenFrom(ROMInfo, loadHardwareMenuLines);
 
                 break;
+
+                case 6:
+
+                    openScreenFrom(DSPRAMCheck, loadHardwareMenuLines);
+
+                break;
                     
                 // TODO: Jaguar CD Tests
 
-                case 6:
+                case 7:
 
                     hide_or_show_display_layer_range(settings->d, 0, 0, 15);
                     hide_or_show_display_layer_range(settings->d, 1, 14, 14);
@@ -1467,13 +1474,13 @@ void HardwareMenu(){
                     
                 break;
                     
-                case 7:
+                case 8:
                     
                     openScreenFrom(OptionsMenu, loadHardwareMenuLines);
                     
                 break;
                     
-                case 8:
+                case 9:
                     
                     done = 1;
                     

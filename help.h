@@ -53,6 +53,7 @@
 #define HELP_CONTROLLER 35
 #define HELP_ROMS 36
 #define HELP_HCFR 37
+#define HELP_DSPRAM 38
 
 extern uint8_t help;
 extern uint8_t floatMenu;

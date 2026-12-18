@@ -4,5 +4,6 @@
 #include "common_assets.h"
 
 void ROMInfo();
+void DSPRAMCheck();
 
 #endif
