@@ -1210,6 +1210,356 @@ void DrawCheckBoard(){
     
 };
 
+
+void DrawPhaseCheck(){
+
+    int i = 0;
+    int exit = 0;
+    int check = 0;
+    int align = -3;                 // Genesis default, range -24 to 18
+    int top = settings->PALOffset;
+
+    // Phase colors
+    TOMREGS->clut1[16] = 0x03C0;
+    TOMREGS->clut1[17] = 0x0ED2;
+    TOMREGS->clut1[18] = 0x2FDA;
+    TOMREGS->clut1[19] = 0x47E5;
+    TOMREGS->clut1[20] = 0x6B5A;
+
+    phaseData = malloc(sizeof(uint8_t) * (320 * 236));
+    lz77_unpack(gpu_addr, &phase, (uint8_t*)phaseData);
+    phaseSprite = new_sprite(320, 236, 0, top, DEPTH8, phaseData);
+    phaseSprite->trans = 0;
+    attach_sprite_to_display_at_layer(phaseSprite, settings->d, 11);
+
+    phaseCheckScreen = new_screen();
+    alloc_simple_screen(DEPTH8, 320, 240, phaseCheckScreen);
+    drawCheckerboard(phaseCheckScreen, 0);
+    phaseCheckSprite = sprite_of_screen(0, top, phaseCheckScreen);
+    phaseCheckSprite->invisible = 1;
+    attach_sprite_to_display_at_layer(phaseCheckSprite, settings->d, 11);
+
+    for(i = 0; i < 5; i++){
+        phaseSDSprite[i] = new_sprite(56, 101, 24 + 56 * i + align, 68 + top, DEPTH16, SDData);
+        attach_sprite_to_display_at_layer(phaseSDSprite[i], settings->d, 12);
+        phaseSDBlink[i] = newSDBlink(phaseSDSprite[i], 13);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+        vsync();
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_PHASE);
+        }
+
+        if((settings->joy1 & JOYPAD_LEFT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(align > -24)
+                align--;
+        }
+
+        if((settings->joy1 & JOYPAD_RIGHT) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(align < 18)
+                align++;
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            align = -3;
+        }
+
+        if((settings->joy1 & JOYPAD_B) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            check = !check;
+            phaseSprite->invisible = check;
+            phaseCheckSprite->invisible = !check;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        for(i = 0; i < 5; i++){
+            phaseSDSprite[i]->x = 24 + 56 * i + align;
+            updateSDBlink(phaseSDBlink[i]);
+        }
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    for(i = 0; i < 5; i++){
+        phaseSDBlink[i] = freeSDBlink(phaseSDBlink[i]);
+
+        phaseSDSprite[i]->invisible = 1;
+        detach_sprite_from_display(phaseSDSprite[i]);
+        free(phaseSDSprite[i]);
+    }
+
+    phaseCheckSprite->invisible = 1;
+    detach_sprite_from_display(phaseCheckSprite);
+    free(phaseCheckSprite);
+    free(phaseCheckScreen->data);
+    free(phaseCheckScreen);
+
+    phaseSprite->invisible = 1;
+    detach_sprite_from_display(phaseSprite);
+    free(phaseSprite);
+    free(phaseData);
+
+};
+
+void DrawDisappear(){
+
+    int i = 0;
+    int exit = 0;
+    int flash = 0;
+    int top = settings->PALOffset;
+    uint16_t frames = 0;
+    uint16_t seconds = 0;
+    uint16_t minutes = 0;
+    uint16_t hours = 0;
+    const char *label[4] = { "Hours", "Minutes", "Seconds", "Frames" };
+
+    TOMREGS->bg = 0x0000;
+
+    disappearNumbersData = malloc(sizeof(uint8_t) * (320 * 34));
+    lz77_unpack(gpu_addr, &numbers, (uint8_t*)disappearNumbersData);
+
+    for(i = 0; i != 11; i++){
+        disappearDigitsSprite[i] = new_sprite(24, 34, 28 + (i * 24), 32 + top, DEPTH8, disappearNumbersData + (3 * ((i%3) == 2 ? 10 : 0)));
+        disappearDigitsSprite[i]->dwidth = 40;
+        attach_sprite_to_display_at_layer(disappearDigitsSprite[i], settings->d, 13);
+    }
+
+    for(i = 0; i != 4; i++){
+        disappearTextBox[i] = newTextBox((char*)label[i], 64, 13, mainFont, 0, settings->d, disappearDigitsSprite[i * 3]->x, disappearDigitsSprite[i * 3]->y - 14, 13, 0);
+        updateLine(settings, mainFont, disappearTextBox[i], NULL, 999999, 999999, WHITE);
+    }
+
+    disappearSDSprite = new_sprite(56, 101, 132, 85 + top, DEPTH16, SDData);
+    attach_sprite_to_display_at_layer(disappearSDSprite, settings->d, 12);
+    disappearSDBlink = newSDBlink(disappearSDSprite, 13);
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        vsync();
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+
+        frames++;
+        if(frames > (settings->PALNTSC ? 59 : 49)){
+            frames = 0;
+            seconds++;
+        }
+        if(seconds > 59){
+            seconds = 0;
+            minutes++;
+        }	
+        if(minutes > 59){
+            minutes = 0;
+            hours++;
+        }
+        if(hours > 99){
+            hours = 0;
+        }
+
+        disappearDigitsSprite[0]->data = disappearNumbersData + (3 * (hours / 10));
+        disappearDigitsSprite[1]->data = disappearNumbersData + (3 * (hours % 10));
+        disappearDigitsSprite[3]->data = disappearNumbersData + (3 * (minutes / 10));
+        disappearDigitsSprite[4]->data = disappearNumbersData + (3 * (minutes % 10));
+        disappearDigitsSprite[6]->data = disappearNumbersData + (3 * (seconds / 10));
+        disappearDigitsSprite[7]->data = disappearNumbersData + (3 * (seconds % 10));
+        disappearDigitsSprite[9]->data = disappearNumbersData + (3 * (frames / 10));
+        disappearDigitsSprite[10]->data = disappearNumbersData + (3 * (frames % 10));
+
+        if(flash){
+            flash--;
+            if(!flash)
+                TOMREGS->bg = 0x0000;
+        }
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_DISAPPEAR);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            disappearSDSprite->invisible = !disappearSDSprite->invisible;
+        }
+
+        if((settings->joy1 & JOYPAD_C) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            if(!flash){
+                TOMREGS->bg = 0xFFFF;
+                flash = 2;
+            }
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        updateSDBlink(disappearSDBlink);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    TOMREGS->bg = 0x0000;
+
+    disappearSDBlink = freeSDBlink(disappearSDBlink);
+    disappearSDSprite->invisible = 1;
+    detach_sprite_from_display(disappearSDSprite);
+    free(disappearSDSprite);
+
+    for(i = 0; i != 4; i++)
+        disappearTextBox[i] = freeTextBox(disappearTextBox[i]);
+
+    for(i = 0; i != 11; i++){
+        disappearDigitsSprite[i]->invisible = 1;
+        detach_sprite_from_display(disappearDigitsSprite[i]);
+        free(disappearDigitsSprite[i]);
+    }
+
+    free(disappearNumbersData);
+
+};
+
+void timeString(char *str, uint32_t frames){
+
+    int fps = settings->PALNTSC ? 60 : 50;
+    int part[4];
+    int i = 0;
+
+    part[3] = frames % fps;
+    frames /= fps;
+    part[2] = frames % 60;
+    frames /= 60;    
+    part[1] = frames % 60;
+    part[0] = (frames / 60) % 100;
+
+    for(i = 0; i < 4; i++) {
+        str[i * 3] = '0' + part[i] / 10;
+        str[i * 3 + 1] = '0' + part[i] % 10;
+        str[i * 3 + 2] = i < 3 ? ':' : '\0';
+    }
+
+};
+
+void Alternate240p480i(){
+
+    int i = 0;
+    int exit = 0;
+    int current = 0;
+    int status = 0;
+    int oldInterlaced = settings->interlaced;
+    int top = settings->PALOffset;
+    uint32_t elapsed = 0;
+    uint32_t times[20];
+    char str[40];
+
+    setInterlaced(0);
+
+    altTextBox[0] = newTextBox("Current Resolution: 240p", 256, 11, mainFont, 0, settings->d, 32, 14 + top, 13, 0);
+    updateLine(settings, mainFont, altTextBox[0], NULL, 999999, 999999, GREEN);
+    altTextBox[1] = newTextBox("Elapsed Timer: 00:00:00:00", 256, 11, mainFont, 0, settings->d, 32, 23 + top, 13, 0);
+    updateLine(settings, mainFont, altTextBox[1], NULL, 999999, 999999, WHITE);
+
+    for(i = 0; i < 20; i++){
+        altTextBox[2 + i] = newTextBox(" ", 192, 11, mainFont, 0, settings->d, 16, 41 + i * 9 + top, 13, 0);
+        altTextBox[22 + i] = newTextBox(" ", 96, 11, mainFont, 0, settings->d, 208, 41 + i * 9 + top, 13, 0);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 1, 3, 15);
+
+    while(!exit){
+        vsync();
+        read_joypad_state(settings->j_state);
+        settings->joy1 = settings->j_state->j1;
+
+        elapsed++;
+
+        if((settings->joy1 & 0xFFFFFF) == 0){
+            settings->controllerLock = 0;
+        }
+
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_ALTERNATE);
+        }
+
+        if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+
+            if(current == 20){
+                for(i = 0; i < 20; i++){
+                    updateLine(settings, mainFont, altTextBox[2 + i], " ", 999999, 999999, WHITE);
+                    updateLine(settings, mainFont, altTextBox[22 + i], " ", 999999, 999999, RED);
+                }
+                current = 0;
+            }
+
+            times[current] = elapsed;
+
+            if(status == 0){
+                setInterlaced(!settings->interlaced);
+                updateLine(settings, mainFont, altTextBox[0], settings->interlaced ? "Current Resolution: 480i" : "Current Resolution: 240p", 999999, 999999, GREEN);
+
+                strcpy(str, settings->interlaced ? "Switched 480i: " : "Switched 240p: ");
+                timeString(str + 15, elapsed);
+                updateLine(settings, mainFont, altTextBox[2 + current], str, 999999, 999999, WHITE);
+            }
+            else{
+                strcpy(str, "Viewed: ");
+                timeString(str + 8, elapsed);
+                updateLine(settings, mainFont, altTextBox[2 + current], str, 999999, 999999, WHITE);
+
+                if(current > 0){
+                    timeString(str, times[current] - times[current - 1]);
+                    updateLine(settings, mainFont, altTextBox[22 + current], str, 999999, 999999, RED);
+                }
+            }
+
+            status = !status;
+            current++;
+        }
+
+        if((settings->joy1 & JOYPAD_OPTION) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            exit = 1;
+        }
+
+        strcpy(str, "Elapsed Timer: ");
+        timeString(str + 15, elapsed);
+        updateLine(settings, mainFont, altTextBox[1], str, 999999, 999999, WHITE);
+    }
+
+    hide_or_show_display_layer_range(settings->d, 0, 3, 15);
+
+    setInterlaced(oldInterlaced);
+
+    for(i = 0; i < 42; i++)
+        altTextBox[i] = freeTextBox(altTextBox[i]);
+
+};
+
 void LEDZoneTest(){
     
     int i = 0;
@@ -1385,10 +1735,10 @@ void PassiveLagTest(){
                 
             //load graphics
                 //clock digits
-                numbersBlackData = malloc(sizeof(uint8_t) + (320*34));
-                numbersWhiteData = malloc(sizeof(uint8_t) + (320*34));
-                numbersBlueData = malloc(sizeof(uint8_t) + (320*34));
-                numbersRedData = malloc(sizeof(uint8_t) + (320*34));
+                numbersBlackData = malloc(sizeof(uint8_t) * (320*34));
+                numbersWhiteData = malloc(sizeof(uint8_t) * (320*34));
+                numbersBlueData = malloc(sizeof(uint8_t) * (320*34));
+                numbersRedData = malloc(sizeof(uint8_t) * (320*34));
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersBlackData);
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersWhiteData);
                 lz77_unpack(gpu_addr, &numbers, (uint8_t*)numbersBlueData);
@@ -1419,8 +1769,8 @@ void PassiveLagTest(){
                 digitsSprite[10]->data = numbersBlueData + (3 * 0);
                 
                 //circle
-                circleBlueData = malloc(sizeof(uint8_t) + (64 * 64));
-                circleRedData = malloc(sizeof(uint8_t) + (64 * 64));
+                circleBlueData = malloc(sizeof(uint8_t) * (64 * 64));
+                circleRedData = malloc(sizeof(uint8_t) * (64 * 64));
                 lz77_unpack(gpu_addr, &circle, (uint8_t*)circleBlueData);
                 lz77_unpack(gpu_addr, &circle, (uint8_t*)circleRedData);
                 
@@ -2197,6 +2547,13 @@ void AudioSyncTest(){
             settings->controllerLock = 0;
         }
 
+        if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
+            settings->controllerLock = 1;
+            running = 0;
+            reset = 1;
+            DrawHelp(HELP_AUDIOSYNC);
+        }
+
         if((settings->joy1 & JOYPAD_A) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             running = !running;
@@ -2250,6 +2607,7 @@ void GPURAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int GPUByteSize = 4096;
     int pages = GPUByteSize/128;
@@ -2346,6 +2704,12 @@ void GPURAMTest(){
             settings->controllerLock = 0;
         }
 
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
+
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             if(currentPage < (pages-1)){
@@ -2396,6 +2760,7 @@ void DSPRAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int DSPByteSize = 8192;
     int pages = DSPByteSize/128;
@@ -2492,6 +2857,12 @@ void DSPRAMTest(){
             settings->controllerLock = 0;
         }
 
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
+
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;
             if(currentPage < (pages-1)){
@@ -2542,6 +2913,7 @@ void DRAMTest(){
     int i = 0;
     int lineNumber = 0;
     int exit = 0;
+    uint32_t lastJoy = 0;
     int draw = 1;
     int totalLines = 32;
     int pageSizeInBytes = totalLines * 16/*bytes per line*/;
@@ -2663,6 +3035,12 @@ void DRAMTest(){
         if((settings->joy1 & 0xFFFFFF) == 0){
             settings->controllerLock = 0;
         }
+
+        if((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION) && !(lastJoy & JOYPAD_OPTION)){
+            settings->controllerLock = 1;
+            DrawHelp(HELP_MEMVIEW);
+        }
+        lastJoy = settings->joy1;
 
         if((settings->joy1 & JOYPAD_UP) && settings->controllerLock == 0){
             settings->controllerLock = 1;
@@ -3297,7 +3675,7 @@ void ReflexNTiming(){
         }
             
         plusSignTextBox = freeTextBox(plusSignTextBox);
-        plusSignTextBox = freeTextBox(lineTextBox);
+        lineTextBox = freeTextBox(lineTextBox);
         frameTitleTextBox = freeTextBox(frameTitleTextBox);
         frameResultsTextBox = freeTextBox(frameResultsTextBox);
         resultsDescriptionTextBox = freeTextBox(resultsDescriptionTextBox);

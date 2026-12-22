@@ -361,7 +361,7 @@ void ControllerTest(){
 
         if(((settings->joy1 & JOYPAD_DOWN) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerLock == 0){
             settings->controllerLock = 1;
-//             DrawHelp(HELP_IRE);
+            DrawHelp(HELP_CONTROLLER);
         }
         
         if(((settings->joy1 & JOYPAD_LEFT) && (settings->joy1 & JOYPAD_OPTION)) && settings->controllerDelayCounter == 0){

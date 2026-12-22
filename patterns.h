@@ -26,13 +26,14 @@ sprite *plugeSprite;
 void DrawPluge();
 
 extern uint8_t color;
+extern uint8_t colorgrid;
 phrase *colorData;
 sprite *colorSprite;
 void DrawColorBars();
+void DrawHCFR();
 
 screen *ireScreen;
 sprite *ireSprite;
-textBox *ireTextBox[7];
 void Draw100IRE();
 
 extern uint8_t EBU75;
@@ -67,6 +68,7 @@ void DrawCoorBleed();
 extern uint8_t monoscope;
 extern uint8_t monoscopePal;
 extern uint8_t monoscopeLine;
+extern uint8_t monoscopeLinePal;
 phrase *monoscopeData;
 phrase *monoscopeLineData;
 sprite *monoscopeSprite;

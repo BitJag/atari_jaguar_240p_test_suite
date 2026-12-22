@@ -5,11 +5,14 @@
 ;test suite gfx
 gfx_data_packed  _fontMap,"./gfx/gfx_8bit/font.lz77"
 gfx_data_packed  _SD,"./gfx/gfx_16bit/SD.lz77"
+gfx_data_packed  _SDBlink1,"./gfx/gfx_16bit/SD_b1.lz77"
+gfx_data_packed  _SDBlink2,"./gfx/gfx_16bit/SD_b2.lz77"
 gfx_data_packed  _help,"./gfx/gfx_16bit/help.lz77"
 gfx_data_packed  _back,"./gfx/gfx_16bit/back.lz77"
 gfx_data_packed  _floatMenu,"./gfx/gfx_16bit/FloatMenu.lz77"
 gfx_data_packed  _pluge,"./gfx/gfx_16bit/pluge.lz77"
 gfx_data_packed  _color,"./gfx/gfx_16bit/color.lz77"
+gfx_data_packed  _colorgrid,"./gfx/gfx_16bit/colorgrid.lz77"
 gfx_data_packed  _EBU75,"./gfx/gfx_16bit/EBUColorBars75.lz77"
 gfx_data_packed  _EBU100,"./gfx/gfx_16bit/EBUColorBars100.lz77"
 gfx_data_packed  _SMPTE75,"./gfx/gfx_16bit/SMPTEColorBars75.lz77"
@@ -20,6 +23,7 @@ gfx_data_packed  _colorBleedChk,"./gfx/gfx_16bit/colorbleedchk.lz77"
 gfx_data_packed  _monoscope,"./gfx/gfx_8bit/monoscope.lz77"
 gfx_data_packed  _monoscopePal,"./gfx/gfx_8bit/monoscopepal.lz77"
 gfx_data_packed  _monoscopeLine,"./gfx/gfx_8bit/monoscopeline.lz77"
+gfx_data_packed  _monoscopeLinePal,"./gfx/gfx_8bit/monoscopelinepal.lz77"
 gfx_data_packed  _grid,"./gfx/gfx_8bit/grid.lz77"
 gfx_data_packed  _gridPal,"./gfx/gfx_8bit/gridpal.lz77"
 gfx_data_packed  _greyRamp,"./gfx/gfx_16bit/greyramp.lz77"
@@ -29,6 +33,9 @@ gfx_data_packed  _convergColorsBl,"./gfx/gfx_8bit/convergcolorsbl.lz77"
 gfx_data_packed  _convergColors,"./gfx/gfx_8bit/convergcolors.lz77"
 gfx_data_packed  _convergCross,"./gfx/gfx_8bit/convergcross.lz77"
 gfx_data_packed  _convergDots,"./gfx/gfx_8bit/convergdots.lz77"
+
+;phase check
+gfx_data_packed  _phase,"./gfx/gfx_8bit/phase.lz77"
 
 ;dropshadow test
 gfx_data_packed  _donna,"./gfx/gfx_16bit/donna.lz77"

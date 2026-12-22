@@ -43,9 +43,20 @@
 #define HELP_SOUND 21
 #define HELP_LED 23
 #define HELP_LAG 24
+#define HELP_AUDIOSYNC 27
+#define HELP_ALTERNATE 25
+#define HELP_MDFOURIER 29
+#define HELP_MEMVIEW 31
 #define HELP_CONVERGENCE 32
+#define HELP_DISAPPEAR 33
+#define HELP_PHASE 34
+#define HELP_CONTROLLER 35
+#define HELP_ROMS 36
+#define HELP_HCFR 37
+#define HELP_DSPRAM 38
 
 extern uint8_t help;
+extern uint8_t floatMenu;
 phrase *helpData;
 sprite *helpSprite;
 
@@ -54,6 +65,10 @@ textBox *helpLineTextBox[HELPTOTALLINES];
 textBox *helpTextBox;
 
 void DrawHelp(int option);
+
+void helpTitle(char *title);
+void DrawMessage(char *title, char *text);
+int DrawFloatMenu(char *title, char **options, int count, int selected, int helpPage);
 
 void resetHelpLines();
 

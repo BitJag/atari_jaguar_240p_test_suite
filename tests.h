@@ -96,6 +96,26 @@ screen *checkerScreen[2];
 sprite *checkerSprite[2];
 void DrawCheckBoard();
 
+extern uint8_t phase;
+extern phrase *SDData;
+phrase *phaseData;
+sprite *phaseSprite;
+screen *phaseCheckScreen;
+sprite *phaseCheckSprite;
+sprite *phaseSDSprite[5];
+SDBlink *phaseSDBlink[5];
+
+phrase *disappearNumbersData;
+sprite *disappearDigitsSprite[11];
+sprite *disappearSDSprite;
+SDBlink *disappearSDBlink;
+textBox *disappearTextBox[4];
+void DrawDisappear();
+
+textBox *altTextBox[42];
+void Alternate240p480i();
+void DrawPhaseCheck();
+
 phrase *ledData;
 sprite *ledSprite;
 void LEDZoneTest();
